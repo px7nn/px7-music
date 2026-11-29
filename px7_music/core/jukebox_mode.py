@@ -133,9 +133,9 @@ def _nav_prev() -> None:
 def _toggle_pause() -> None:
     if not Playback.player.is_idle():
         if Playback.player.is_paused():
-            Playback.player.resume()
+            Playback.resume()
         else:
-            Playback.player.pause()
+            Playback.pause()
 
 def _force_refresh() -> None:
     global FORCE_REFRESH
