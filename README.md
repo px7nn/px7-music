@@ -47,6 +47,7 @@
 - Persistent favorites and playlists saved across sessions
 - Queue management with shuffle support
 - Hands-free jukebox mode with live playback UI and synchronized lyrics
+- Interactive listening stats dashboard with contribution heatmap, streaks, and session recaps
 - MPV and VLC backend support
 
 ## Requirements
@@ -76,6 +77,7 @@ px7-music -v        # Show version and exit (or --version)
 >> /s radiohead -> My_Playlist  # Creates/prepends the results to My_Playlist
 
 >> /j                           # /j or jukebox enables jukebox mode
+>> stats                        # View listening activity heatmap & streaks
 ```
 
 ## Usage
@@ -145,6 +147,8 @@ px7_music/
 │   ├── player_base.py      # abstract Player interface
 │   ├── player.py           # MPV and VLC backend implementations
 │   └── playback.py         # queue state, playback control, jukebox events
+├── session/
+│   └── tracker.py          # session tracker, stats persistence & heatmap dashboard
 └── utility/
     ├── docs.py             # help text and installation guide
     └── utils.py            # ANSI codes, spinner, banner builder, screen utilities
@@ -173,4 +177,4 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## License
 
-MIT — do whatever you want, just don't remove the header.
+MIT - do whatever you want, just don't remove the header.

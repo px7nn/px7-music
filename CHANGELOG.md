@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.0] - 2026-11-30
+
+### Added
+- Added support for wide characters to prevent UI misalignment
+- Session summary recap printed directly in the terminal upon exiting px7
+- Interactive `stats` command with contribution heatmap, daily streaks, active days, listening duration, top artists, and `stats reset` subcommand
+- Responsive and centered dashboard layouts for both Jukebox and Stats views across various terminal dimensions
+
 ## [1.8.0] - 2026-11-21
 
 ### Added

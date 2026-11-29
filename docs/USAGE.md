@@ -309,7 +309,14 @@ Tune persistent settings that survive across sessions.
 
 | Command | Description |
 |---------|-------------|
+| `stats` | View fullscreen listening activity heatmap, streaks, and all-time stats |
+| `stats reset` | Reset all listening statistics, streak history, and artist tracking |
 | `latency` | Check network latency |
 | `clear` / `cls` | Clear the screen and redraw the banner |
 | `help` | Show the in-app help screen |
 | `exit` | Quit PX7 Music |
+
+```shell
+>> stats            # open interactive stats dashboard (press Q or X to close)
+>> stats reset      # clear all listening stats and streak records
+```
