@@ -3,6 +3,7 @@ import sys
 import shutil
 import threading
 import time
+import unicodedata
 
 import px7_music.config as config
 
@@ -136,11 +137,6 @@ def clear_screen(_=None):
     animate_print(f"{_build_banner()}")
 
 
-def truncate_pad(text: str, width: int) -> str:
-    text = text or ""
-    return text[:width - 3] + "..." if len(text) > width else text.ljust(width)
-
-
 def format_duration(seconds) -> str:
     if not seconds:
         return "--:--"
@@ -150,16 +146,62 @@ def format_duration(seconds) -> str:
     return f"{h:02}:{m:02}:{sec:02}" if h else f"{m:02}:{sec:02}"
 
 # ----------------------------------------------------------------------------- #
-# Text Utilities
+# Text Utilities & Character Widths
 # ----------------------------------------------------------------------------- #
 
 _ANSI_ESCAPE = re.compile(r'\x1B\[[0-?]*[ -/]*[@-~]')
 
-def _strip_ansi(text):
+
+def _strip_ansi(text: str) -> str:
     return _ANSI_ESCAPE.sub('', text)
 
-def _visible_len(text):
-    return len(_strip_ansi(text))
+def char_width(ch: str) -> int:
+    """Returns the terminal display width in monospace columns for a char"""
+    cat = unicodedata.category(ch)
+    if cat.startswith("M") or cat in ("Cc", "Cf"):
+        return 0
+    cp = ord(ch)
+    if unicodedata.east_asian_width(ch) in ("W", "F"):
+        return 2
+    if 0x1F300 <= cp <= 0x1FAFF:
+        return 2
+    return 1
+
+def string_width(s: str) -> int:
+    return sum(char_width(c) for c in s)
+
+def _visible_len(text: str) -> int:
+    return string_width(_strip_ansi(text))
+
+
+def truncate_pad(text: str, width: int) -> str:
+    """Truncate and pad a string to exactly `width` terminal columns"""
+    text = text or ""
+    vlen = _visible_len(text)
+    if vlen <= width:
+        return text + (" " * (width - vlen))
+
+    if width <= 3:
+        cur = 0
+        cut = 0
+        for ch in text:
+            w = char_width(ch)
+            if cur + w > width:
+                break
+            cur += w
+            cut += 1
+        return text[:cut] + (" " * (width - cur))
+
+    target = width - 3
+    cur = 0
+    cut = 0
+    for ch in text:
+        w = char_width(ch)
+        if cur + w > target:
+            break
+        cur += w
+        cut += 1
+    return text[:cut] + "..." + (" " * (target - cur))
 
 
 _GARBAGE_PARENS: re.Pattern = re.compile(
