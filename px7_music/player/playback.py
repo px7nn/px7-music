@@ -5,6 +5,7 @@ import px7_music.core.youtube        as yt
 import px7_music.core.jukebox_mode   as JB
 
 from px7_music.player  import Player
+from px7_music.session import session_tracker
 from px7_music.utility import (
     ANSI, 
     Preloader, 
@@ -55,6 +56,7 @@ def poll_jukebox():
 def kill_player():
     if not player:
         return
+    session_tracker.on_stop()
     try:
         if pname == "vlc":
             player.stop()
@@ -164,6 +166,7 @@ def _play_current(new_index: int):
     player.stop()
     _track_ended.clear()
     player.play(stream_url)
+    session_tracker.on_play(track)
 
     if not JB.JUKEBOX:
         show_current()
@@ -233,12 +236,14 @@ def add_all_to_queue(flag_next: bool = False) -> int:
 
 def pause(_=None):
     player.pause()
+    session_tracker.on_pause()
     if not JB.JUKEBOX:
         print("Player paused")
 
 
 def resume(_=None):
     player.resume()
+    session_tracker.on_resume()
     if not JB.JUKEBOX:
         print("Player resumed")
 

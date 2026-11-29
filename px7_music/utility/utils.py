@@ -441,8 +441,10 @@ def _build_seekbar_content(time_pos, duration, inner: int) -> str:
     dur_str = format_duration(dur_sec) if dur_sec else "--:--"
 
     fixed = 1 + len(pos_str) + 1 + 1 + len(dur_str) + 1
-    bar_width = max(4, inner - fixed)
+    if inner < fixed + 2:
+        return f" {ANSI.CYAN}{pos_str}{ANSI.RESET} / {ANSI.GRAY}{dur_str}{ANSI.RESET} "
 
+    bar_width = max(2, inner - fixed)
     if dur_sec > 0:
         filled = max(0, min(int((pos_sec / dur_sec) * bar_width), bar_width))
     else:
@@ -460,15 +462,19 @@ def _build_seekbar_content(time_pos, duration, inner: int) -> str:
 
 
 def update_seekbar(row: int, time_pos, duration):
-    width = min(shutil.get_terminal_size((90, 30)).columns - 2, 86)
-    width = max(width, 30)
+    term_cols, _ = shutil.get_terminal_size((90, 30))
+    width = max(30, min(term_cols - 2, 86))
     inner = width - 2
+    pad_left = max(0, (term_cols - width) // 2)
+    col = pad_left + 1
 
     content = _build_seekbar_content(time_pos, duration, inner)
-    padding = inner - _visible_len(content)
-    full_line = "│" + content + (" " * max(0, padding)) + "│"
+    if _visible_len(content) > inner:
+        content = truncate_pad(content, inner).rstrip()
+    padding = max(0, inner - _visible_len(content))
+    full_line = "│" + content + (" " * padding) + "│"
 
-    sys.stdout.write(f"\033[{row};1H{full_line}\033[999;1H")
+    sys.stdout.write(f"\033[{row};{col}H{full_line}\033[999;1H")
     sys.stdout.flush()
 
 
@@ -476,7 +482,7 @@ def _format_lyric_line(style_type: str, text: str, inner: int) -> str:
     if not text:
         content = ""
     else:
-        text_disp = truncate_pad(text, inner - 8).strip()
+        text_disp = truncate_pad(text, max(4, inner - 8)).strip()
         if style_type == "active":
             content = f"{ANSI.BOLD}{ANSI.GREEN}>> {text_disp} <<{ANSI.RESET}"
         elif style_type == "plain_active":
@@ -488,7 +494,10 @@ def _format_lyric_line(style_type: str, text: str, inner: int) -> str:
         else:
             content = f"{ANSI.DIM}{text_disp}{ANSI.RESET}"
 
-    v     = _visible_len(content)
+    v = _visible_len(content)
+    if v >= inner:
+        content = truncate_pad(content, inner).strip()
+        v = _visible_len(content)
     left  = max(0, (inner - v) // 2)
     right = max(0, inner - v - left)
     centered = (" " * left) + content + (" " * right)
@@ -496,8 +505,11 @@ def _format_lyric_line(style_type: str, text: str, inner: int) -> str:
 
 
 def update_lyrics(row: int, lyrics_lines: list[tuple[str, str]] | None) -> None:
-    width = max(30, min(shutil.get_terminal_size((90, 30)).columns - 2, 86))
+    term_cols, _ = shutil.get_terminal_size((90, 30))
+    width = max(30, min(term_cols - 2, 86))
     inner = width - 2
+    pad_left = max(0, (term_cols - width) // 2)
+    col = pad_left + 1
 
     if not lyrics_lines:
         half = 2
@@ -510,7 +522,7 @@ def update_lyrics(row: int, lyrics_lines: list[tuple[str, str]] | None) -> None:
     buf = []
     for idx, (style_type, text) in enumerate(lines_to_render):
         line_str = _format_lyric_line(style_type, text, inner)
-        buf.append(f"\033[{row + idx};1H{line_str}")
+        buf.append(f"\033[{row + idx};{col}H{line_str}")
 
     buf.append("\033[999;1H")
     sys.stdout.write("".join(buf))
@@ -534,18 +546,28 @@ def autoplay_dashboard(
     lyrics_lines: list[tuple[str, str]] | None = None,
     lyrics_type:  str | None                   = None,
 ) -> tuple[int | None, int | None]:
-    width = max(30, min(shutil.get_terminal_size((90, 30)).columns - 2, 86))
+    term_cols, term_rows = shutil.get_terminal_size((90, 30))
+    width = max(30, min(term_cols - 2, 86))
     inner = width - 2
+
+    box_h = 19
+    pad_top = max(0, (term_rows - box_h) // 2)
+    pad_left = max(0, (term_cols - width) // 2)
+    margin = " " * pad_left
 
     top    = "╭" + "─" * inner + "╮"
     mid    = "├" + "─" * inner + "┤"
     bottom = "╰" + "─" * inner + "╯"
 
     def line(text=""):
+        if _visible_len(text) > inner:
+            text = truncate_pad(text, inner).rstrip()
         return "│" + text + (" " * max(0, inner - _visible_len(text))) + "│"
 
     def center(text):
-        v     = _visible_len(text)
+        v = _visible_len(text)
+        if v >= inner:
+            return truncate_pad(text, inner).strip()
         left  = (inner - v) // 2
         right = inner - v - left
         return (" " * left) + text + (" " * right)
@@ -566,25 +588,38 @@ def autoplay_dashboard(
         else:
             state_icon = f"{ANSI.DIM}||{ANSI.RESET}"
 
-    vol_len = 10
-    fill    = int((volume / 100) * vol_len)
-    vol_bar = ("■" * fill + "·" * (vol_len - fill))
+    if inner >= 50:
+        vol_len = 10
+        fill    = int((volume / 100) * vol_len)
+        vol_bar = ("■" * fill + "·" * (vol_len - fill))
+        status_row = f" [<]   {state_icon}   [>]       {ANSI.GRAY}VOL{ANSI.RESET} {vol_bar} {volume:3d}%"
+    elif inner >= 36:
+        vol_len = 5
+        fill    = int((volume / 100) * vol_len)
+        vol_bar = ("■" * fill + "·" * (vol_len - fill))
+        status_row = f" [<] {state_icon} [>]  {ANSI.GRAY}VOL{ANSI.RESET} {vol_bar} {volume:2d}%"
+    else:
+        status_row = f" [<] {state_icon} [>] {ANSI.GRAY}V:{volume}%{ANSI.RESET}"
 
-    row = 1
+    row = pad_top + 1
 
     def emit(text):
         nonlocal row
-        print(text)
+        print(margin + text)
         row += 1
+
+    if pad_top > 0:
+        sys.stdout.write(f"\033[{pad_top + 1};1H")
 
     emit(top)
 
-    left_label = f" {ANSI.BOLD}PX7-Music{ANSI.RESET}"
+    left_label = f" {ANSI.BOLD}PX7-Music{ANSI.RESET}" if inner >= 36 else f" {ANSI.BOLD}PX7{ANSI.RESET}"
     l_btn      = f"\033[48;2;30;120;90m\033[38;2;240;240;240m{ANSI.ITALIC} l {ANSI.RESET}" if show_lyrics else f"\033[48;2;70;70;70m\033[38;2;200;200;200m{ANSI.ITALIC} l {ANSI.RESET}"
     r_key      = f"{ANSI.BLUE_BG}{ANSI.ITALIC} r {ANSI.RESET}"
     q_key      = f"{ANSI.RED_BG} X {ANSI.RESET}"
-    spacing    = inner - _visible_len(left_label) - _visible_len(l_btn) - _visible_len(r_key) - _visible_len(q_key) - 3
-    emit(line(left_label + (" " * max(1, spacing)) + l_btn + ' ' + r_key + ' ' + q_key + ' '))
+    needed     = _visible_len(left_label) + _visible_len(l_btn) + _visible_len(r_key) + _visible_len(q_key) + 3
+    spacing    = max(1, inner - needed)
+    emit(line(left_label + (" " * spacing) + l_btn + ' ' + r_key + ' ' + q_key + ' '))
 
     emit(mid)
     emit(line())
@@ -597,8 +632,8 @@ def autoplay_dashboard(
         emit(line(center(f"{ANSI.DIM}Loading...{ANSI.RESET}")))
         emit(line(center(f"{ANSI.DIM}Please wait...{ANSI.RESET}")))
     else:
-        display_title  = truncate_pad(title,  inner - 10).strip()
-        display_artist = truncate_pad(artist, inner - 10).strip()
+        display_title  = truncate_pad(title,  max(4, inner - 8)).strip()
+        display_artist = truncate_pad(artist, max(4, inner - 8)).strip()
         emit(line(center(f"{ANSI.BOLD}{display_title}{ANSI.RESET}")))
         emit(line(center(f"{ANSI.DIM}{display_artist}{ANSI.RESET}")))
 
@@ -606,6 +641,8 @@ def autoplay_dashboard(
 
     if title is not None:
         seek_content = _build_seekbar_content(time_pos, duration, inner)
+        if _visible_len(seek_content) > inner:
+            seek_content = truncate_pad(seek_content, inner).rstrip()
         seekbar_line = "│" + seek_content + (" " * max(0, inner - _visible_len(seek_content))) + "│"
         seekbar_row  = row
         emit(seekbar_line)
@@ -613,8 +650,12 @@ def autoplay_dashboard(
         seekbar_row = None
         emit(line())
 
-    u_tab = f"{ANSI.GREEN}{ANSI.BOLD}[Up Next]{ANSI.RESET}" if not show_lyrics else f"{ANSI.DIM}[Up Next]{ANSI.RESET}"
-    l_tab = f"{ANSI.GREEN}{ANSI.BOLD}[Lyrics]{ANSI.RESET}" if show_lyrics else f"{ANSI.DIM}[Lyrics]{ANSI.RESET}"
+    if inner >= 36:
+        u_tab = f"{ANSI.GREEN}{ANSI.BOLD}[Up Next]{ANSI.RESET}" if not show_lyrics else f"{ANSI.DIM}[Up Next]{ANSI.RESET}"
+        l_tab = f"{ANSI.GREEN}{ANSI.BOLD}[Lyrics]{ANSI.RESET}" if show_lyrics else f"{ANSI.DIM}[Lyrics]{ANSI.RESET}"
+    else:
+        u_tab = f"{ANSI.GREEN}{ANSI.BOLD}[Q]{ANSI.RESET}" if not show_lyrics else f"{ANSI.DIM}[Q]{ANSI.RESET}"
+        l_tab = f"{ANSI.GREEN}{ANSI.BOLD}[L]{ANSI.RESET}" if show_lyrics else f"{ANSI.DIM}[L]{ANSI.RESET}"
     left  = "├─" + u_tab + "─" + l_tab
 
     if show_lyrics and lyrics_type == "plain":
@@ -628,6 +669,8 @@ def autoplay_dashboard(
 
     fill         = max(0, width - _visible_len(left) - _visible_len(right))
     mid_sections = left + ("─" * fill) + right
+    if _visible_len(mid_sections) > width:
+        mid_sections = truncate_pad(mid_sections, width)
     emit(mid_sections)
     emit(line())
 
@@ -669,7 +712,7 @@ def autoplay_dashboard(
                 style   = _QUEUE_STYLES[idx] if idx < len(_QUEUE_STYLES) else "\033[38;2;70;70;70m"
                 prefix  = f"  {idx + 1}. "
                 dur_str = f"  {ANSI.DIM}{t_dur}{ANSI.RESET}"
-                avail   = inner - len(prefix) - len(t_dur) - 4
+                avail   = max(4, inner - len(prefix) - len(t_dur) - 4)
                 body    = truncate_pad(f"{t_title} — {t_chan}", avail).rstrip()
                 emit(line(f"{ANSI.DIM}{prefix}{ANSI.RESET}{style}{body}{ANSI.RESET}{dur_str}"))
             for _ in range(5 - len(display_queue)):
@@ -678,7 +721,6 @@ def autoplay_dashboard(
     emit(line())
     emit(mid)
 
-    status_row = f" [<]   {state_icon}   [>]       {ANSI.GRAY}VOL{ANSI.RESET} {vol_bar} {volume:3d}%"
     emit(line(center(status_row)))
     emit(bottom)
 

@@ -234,7 +234,9 @@ def get_help_text(_=None) -> None:
 
         + f"\n{div}"
         + section("UTILITY")
-        + cmd("volume",  "", "[0–100]", "Get or set the volume level")
+        + cmd("stats",       "", "",        "Show listening heatmap, streaks & activity stats")
+        + cmd("stats reset", "", "",        "Reset all listening statistics and streaks")
+        + cmd("volume",      "", "[0–100]", "Get or set the volume level")
         + cmd("latency", "", "",        "Check network latency")
         + cmd("clear",   "cls", "",     "Clear the screen and redraw the banner")
         + cmd("help",    "", "",        "Show this help screen")

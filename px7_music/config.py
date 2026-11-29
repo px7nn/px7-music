@@ -53,6 +53,7 @@ YTDLP_PLAYLIST_OPTS = {
     "noplaylist":   False,
 }
 
-FAV_FILE  = Path.home() / ".px7" / ".px7_favorites.json"
-PL_FILE   = Path.home() / ".px7" / ".px7_playlists.json"
-PREF_FILE = Path.home() / ".px7" / ".px7_cfg.json"
+FAV_FILE   = Path.home() / ".px7" / ".px7_favorites.json"
+PL_FILE    = Path.home() / ".px7" / ".px7_playlists.json"
+PREF_FILE  = Path.home() / ".px7" / ".px7_cfg.json"
+STATS_FILE = Path.home() / ".px7" / ".px7_stats.json"
