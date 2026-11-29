@@ -1,3 +1,4 @@
+import atexit
 import re
 import sys
 import shutil
@@ -135,6 +136,26 @@ def clear_screen(_=None):
     sys.stdout.write("\033[2J\033[3J\033[H")
     sys.stdout.flush()
     animate_print(f"{_build_banner()}")
+
+
+_in_alt_screen = False
+
+
+def enter_alt_screen():
+    global _in_alt_screen
+    if not _in_alt_screen:
+        sys.stdout.write("\033[?1049h\033[H")
+        sys.stdout.flush()
+        _in_alt_screen = True
+        atexit.register(leave_alt_screen)
+
+
+def leave_alt_screen():
+    global _in_alt_screen
+    if _in_alt_screen:
+        sys.stdout.write("\033[?25h\033[?1049l")
+        sys.stdout.flush()
+        _in_alt_screen = False
 
 
 def format_duration(seconds) -> str:

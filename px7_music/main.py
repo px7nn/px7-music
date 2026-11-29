@@ -11,7 +11,7 @@ from px7_music.core              import CommandParser
 from px7_music.core              import seek_handler
 from px7_music.core              import apply_saved, config_handler
 from px7_music.player            import get_player
-from px7_music.utility           import ANSI, Preloader, clear_screen, set_runtime_banner
+from px7_music.utility           import ANSI, Preloader, clear_screen, set_runtime_banner, enter_alt_screen, leave_alt_screen
 from px7_music.utility.docs      import print_installation_guide, get_help_text
 
 sys.tracebacklimit = ERROR_TRACEBACK
@@ -80,6 +80,7 @@ def startup() -> int | None:
 
     Playback.init_player(pname, player)
 
+    enter_alt_screen()
     set_runtime_banner(version=__version__, os_name=__os__, player=pname)
     clear_screen()
 
@@ -88,6 +89,7 @@ def startup() -> int | None:
     spinner.stop()
 
     if connectivity is None:
+        leave_alt_screen()
         print(f"{ANSI.RED}⚠ Network check failed.{ANSI.RESET}")
         return None
 
@@ -96,25 +98,28 @@ def startup() -> int | None:
 
 
 def main():
-    if startup() is None:
-        return
+    try:
+        if startup() is None:
+            return
 
-    # main loop
-    while True:
-        try:
-            if JB.JUKEBOX:
-                JB.run_jukebox_mode()
-                # EXECUTES AFTER jukebox is disabled
-                clear_screen()
-                print(f"{ANSI.DIM}Exited jukebox mode{ANSI.RESET}\n")
-                continue
+        # main loop
+        while True:
+            try:
+                if JB.JUKEBOX:
+                    JB.run_jukebox_mode()
+                    # EXECUTES AFTER jukebox is disabled
+                    clear_screen()
+                    print(f"{ANSI.DIM}Exited jukebox mode{ANSI.RESET}\n")
+                    continue
 
-            command: str = input(">> ")
-            cmd_parser.parse(command)
+                command: str = input(">> ")
+                cmd_parser.parse(command)
 
-        except (KeyboardInterrupt, EOFError):
-            Handler.exit_handler()
-            break
+            except (KeyboardInterrupt, EOFError):
+                Handler.exit_handler()
+                break
+    finally:
+        leave_alt_screen()
 
 
 if __name__ == "__main__":
