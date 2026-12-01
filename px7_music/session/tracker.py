@@ -6,6 +6,7 @@ import time
 
 import px7_music.config  as config
 from   px7_music.utility import ANSI, clear_screen, render_session_summary, build_stats_lines
+from   px7_music.utility.utils import _get_rank_info
 
 
 def load_stats() -> dict:
@@ -246,7 +247,30 @@ def get_stats_context() -> dict:
 
 def show_stats(args: list[str] | None = None) -> None:
     if args and args[0] == "reset":
+        ctx = get_stats_context()
+        rank = _get_rank_info(ctx["total_play_time"])
+        time_str = f"{rank['hours']:.1f}h" if ctx["total_play_time"] >= 3600 else f"{int(ctx['total_play_time'] // 60)}m"
+        progress = f"{time_str} · Rank {rank['roman']} ({rank['title']})"
+
+        try:
+            c1 = input(f"{ANSI.YELLOW}Are you sure? You will lose your {progress} progress. (y/n): {ANSI.RESET}").strip().lower()
+            if c1 not in ("y", "yes"):
+                print(f"{ANSI.DIM}Reset cancelled.{ANSI.RESET}\n")
+                return
+
+            c2 = input(f"{ANSI.RED}Are you really sure? You will lose all your stats, streaks, and rank permanently. (y/n): {ANSI.RESET}").strip().lower()
+            if c2 not in ("y", "yes"):
+                print(f"{ANSI.DIM}Reset cancelled.{ANSI.RESET}\n")
+                return
+        except (KeyboardInterrupt, EOFError):
+            print(f"\n{ANSI.DIM}Reset cancelled.{ANSI.RESET}\n")
+            return
+
         save_stats({"total_sessions": 0, "total_play_time": 0, "total_tracks": 0, "artists": {}, "history": {}})
+        session_tracker.total_play_seconds = 0.0
+        session_tracker.tracks_played = 0
+        session_tracker.artists_played.clear()
+        session_tracker.last_state_change = time.time()
         print(f"{ANSI.GREEN}Stats have been reset.{ANSI.RESET}\n")
         return
 

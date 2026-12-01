@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.1] - 2026-12-02
+
+### Changed
+- Added 2-step confirmation to `stats reset` displaying current listening progress and rank before permanently clearing stats
+- Refined startup banner annotations (`v<version>`, `help · commands`, `/s · search YouTube`)
+
+
 ## [2.0.0] - 2026-12-01
 
 ### Added

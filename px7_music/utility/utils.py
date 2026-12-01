@@ -101,10 +101,10 @@ def _build_banner() -> str:
     lines = [f"{G}{row}{R}" for row in _LOGO_TEMPLATE]
 
     annotations = {
-        1: f"{ANSI.BOLD}px7-music{R} {G}v{version}{R}",
-        2: f"{D}{os_name.lower()} · {player}{R}",
-        4: f"{G}help{R} {D}· commands{R}",
-        5: f"{G}/j{R} {D}· jukebox   {G}stats{R} {D}· activity{R}",
+        0: f"{G}v{version}{R}",
+        1: f"{D}{os_name.lower()} · {player}{R}",
+        3: f"{G}help{R} {D}· commands{R}",
+        4: f"{G}/s  {R} {D}· search YouTube{R}",
     }
     for line_i, ann in annotations.items():
         lines[line_i] = f"{lines[line_i]}  {ann}"
