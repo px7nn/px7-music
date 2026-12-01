@@ -1,3 +1,4 @@
+import datetime
 import re
 import sys
 import shutil
@@ -137,7 +138,16 @@ def clear_screen(_=None):
     animate_print(f"{_build_banner()}")
 
 
-def format_duration(seconds) -> str:
+def format_duration(seconds, human: bool = False) -> str:
+    if human:
+        s = int(seconds or 0)
+        h, rem = divmod(s, 3600)
+        m, sec = divmod(rem, 60)
+        if h:
+            return f"{h}h {m:02d}m"
+        if m:
+            return f"{m}m {sec:02d}s"
+        return f"{sec}s"
     if not seconds:
         return "--:--"
     s: int = int(seconds)
@@ -718,3 +728,401 @@ def filter_by_keywords(tracks: list[dict], keyword: str) -> list[dict]:
         if kw in t.get("title", "").lower()
         or kw in t.get("channel", "").lower()
     ]
+
+
+# ----------------------------------------------------------------------------- #
+# Stats & Session Summary UI
+# ----------------------------------------------------------------------------- #
+
+# Rank definitions: (min_hours, roman, title, primary_rgb, heatmap_shades_rgb)
+RANKS = [
+    (0,   "I",   "Listener",     (112, 165, 253), [(45, 65, 95), (65, 100, 155), (90, 140, 215), (125, 180, 255)]),
+    (2,   "II",  "Crate Digger", (30,  215, 96),  [(25, 75, 45), (20, 125, 65),  (35, 185, 85),  (55, 235, 110)]),
+    (10,  "III", "Audiophile",   (6,   182, 212), [(20, 68, 80), (15, 115, 135), (10, 160, 185), (45, 215, 240)]),
+    (30,  "IV",  "Vinylist",     (168, 85,  247), [(60, 35, 90), (95, 50, 145),  (135, 70, 200), (185, 115, 255)]),
+    (75,  "V",   "Soundsmith",   (245, 158, 11),  [(85, 55, 15), (140, 90, 15),  (195, 130, 15), (250, 185, 45)]),
+    (150, "VI",  "Maestro",      (244, 63,  94),  [(85, 25, 40), (140, 35, 55),  (195, 50, 75),  (250, 85, 115)]),
+]
+
+_HERO_FONT = {
+    "0": ["▄████▄", "██  ██", "██  ██", "██  ██", "▀████▀"],
+    "1": [" ▄██  ", "▀ ██  ", "  ██  ", "  ██  ", "██████"],
+    "2": ["▀████▄", "    ██", "▄████▀", "██    ", "██████"],
+    "3": ["▀████▄", "    ██", " ▀████", "    ██", "▄████▀"],
+    "4": ["██  ██", "██  ██", "██████", "    ██", "    ██"],
+    "5": ["██████", "██    ", "█████▄", "    ██", "█████▀"],
+    "6": ["▄████▄", "██    ", "█████▄", "██  ██", "▀████▀"],
+    "7": ["██████", "    ██", "   ██ ", "  ██  ", "  ██  "],
+    "8": ["▄████▄", "██  ██", "▄████▄", "██  ██", "▀████▀"],
+    "9": ["▄████▄", "██  ██", "▀█████", "    ██", "▄████▀"],
+    ".": ["  ", "  ", "  ", "  ", "██"],
+    "h": ["██    ", "██    ", "█████▄", "██  ██", "██  ██"],
+    "m": ["       ", "▄██▄██▄", "██ █ ██", "██ █ ██", "██   ██"],
+}
+
+
+def _rgb(rgb: tuple[int, int, int]) -> str:
+    return f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m"
+
+
+def _get_rank_info(total_seconds: float) -> dict:
+    """Resolve current rank, next rank, progress, and theme colors from hours listened."""
+    hours = max(0.0, total_seconds / 3600.0)
+    idx = 0
+    for i, (min_h, *_) in enumerate(RANKS):
+        if hours >= min_h:
+            idx = i
+
+    min_h, roman, title, primary_rgb, shades = RANKS[idx]
+    next_rank = RANKS[idx + 1] if idx + 1 < len(RANKS) else None
+
+    if next_rank:
+        next_min_h, _, next_title, *_ = next_rank
+        span = max(0.001, next_min_h - min_h)
+        progress = max(0.0, min(1.0, (hours - min_h) / span))
+        remaining_h = max(0.0, next_min_h - hours)
+    else:
+        next_title = None
+        progress = 1.0
+        remaining_h = 0.0
+
+    level_colors = [f"\033[38;2;60;60;60m·{ANSI.RESET}"]
+    for s_i, s_rgb in enumerate(shades):
+        bold = ANSI.BOLD if s_i == 3 else ""
+        level_colors.append(f"{_rgb(s_rgb)}{bold}■{ANSI.RESET}")
+
+    return {
+        "hours"        : hours,
+        "roman"        : roman,
+        "title"        : title,
+        "accent"       : _rgb(primary_rgb),
+        "level_colors" : level_colors,
+        "progress"     : progress,
+        "next_title"   : next_title,
+        "remaining_h"  : remaining_h,
+    }
+
+
+def _render_hero_ascii(text: str, accent: str) -> list[str]:
+    rows = []
+    for r in range(5):
+        line_parts = [_HERO_FONT[ch][r] for ch in text if ch in _HERO_FONT]
+        rows.append(f"{accent}{ANSI.BOLD}{'  '.join(line_parts)}{ANSI.RESET}")
+    return rows
+
+
+def render_session_summary(summary: dict) -> None:
+    """Print concise session recap on the primary terminal on exit."""
+    box_w = min(54, shutil.get_terminal_size((80, 24)).columns - 2)
+    box_w = max(40, box_w)
+    inner = box_w - 2
+
+    title_str = f" {ANSI.GREEN}{ANSI.BOLD}Session Summary{ANSI.RESET} "
+    header = (
+        f"{ANSI.DIM}╭─{ANSI.RESET}{title_str}"
+        + (f"{ANSI.DIM}─{ANSI.RESET}" * max(0, inner - 1 - _visible_len(title_str)))
+        + f"{ANSI.DIM}╮{ANSI.RESET}"
+    )
+    bot = f"{ANSI.DIM}╰" + ("─" * inner) + f"╯{ANSI.RESET}"
+
+    lines = [
+        f"  {ANSI.DIM}Session Time   :{ANSI.RESET} {ANSI.CYAN}{format_duration(summary['session_duration'], human=True)}{ANSI.RESET}",
+    ]
+    if summary["tracks_played"] > 0:
+        lines.append(
+            f"  {ANSI.DIM}Music Listened :{ANSI.RESET} {ANSI.GREEN}{format_duration(summary['play_time'], human=True)}{ANSI.RESET}"
+        )
+        lines.append(
+            f"  {ANSI.DIM}Tracks Played  :{ANSI.RESET} {ANSI.BOLD}{summary['tracks_played']} track{'s' if summary['tracks_played'] != 1 else ''}{ANSI.RESET}"
+        )
+        if summary["top_artist"]:
+            top_a = truncate_pad(summary["top_artist"], inner - 20).strip()
+            lines.append(f"  {ANSI.DIM}Top Artist     :{ANSI.RESET} {ANSI.YELLOW}{top_a}{ANSI.RESET}")
+
+    streak_str = f"{summary['current_streak']} day" + ("s" if summary["current_streak"] != 1 else "")
+    if summary["active_today"]:
+        streak_str += f" {ANSI.DIM}(active today){ANSI.RESET}"
+    lines.append(f"  {ANSI.DIM}Daily Streak   :{ANSI.RESET} {streak_str}")
+
+    print()
+    print(header)
+    for l in lines:
+        pad = max(0, inner - _visible_len(l))
+        print(f"{ANSI.DIM}│{ANSI.RESET}{l}" + (" " * pad) + f"{ANSI.DIM}│{ANSI.RESET}")
+    print(bot)
+    print()
+
+
+def build_stats_lines(stats_ctx: dict, term_cols: int, term_rows: int) -> list[str]:
+    disp_history = stats_ctx["history"]
+    streaks      = stats_ctx["streaks"]
+    total_tracks = stats_ctx["total_tracks"]
+    total_sess   = stats_ctx["total_sessions"]
+    total_play   = stats_ctx["total_play_time"]
+    artists      = stats_ctx["artists"]
+
+    rank         = _get_rank_info(total_play)
+    accent       = rank["accent"]
+    level_colors = rank["level_colors"]
+
+    term_cols = max(34, term_cols)
+    term_rows = max(16, term_rows)
+
+    avail_w   = max(32, min(term_cols - 4, 84))
+
+    today          = datetime.date.today()
+    current_monday = today - datetime.timedelta(days=today.weekday())
+    jan_first      = datetime.date(today.year, 1, 1)
+    jan_monday     = jan_first - datetime.timedelta(days=jan_first.weekday())
+    weeks_from_jan = (current_monday - jan_monday).days // 7 + 1
+
+    max_weeks = max(6, (avail_w - 2) // 2)
+
+    # Show from Jan to current date, or trailing weeks adapted to terminal width
+    if weeks_from_jan < 16:
+        num_weeks = max(6, min(16, max_weeks))
+    else:
+        num_weeks = max(6, min(weeks_from_jan, max_weeks))
+
+    start_monday = current_monday - datetime.timedelta(weeks=num_weeks - 1)
+
+    heatmap_w = 2 + num_weeks * 2
+    content_w = max(heatmap_w, min(avail_w, 72))
+
+    def center_in(text: str, width: int = content_w) -> str:
+        v = _visible_len(text)
+        if v >= width:
+            return truncate_pad(text, width).rstrip()
+        left = (width - v) // 2
+        return (" " * left) + text
+
+    grid = [[None for _ in range(num_weeks)] for _ in range(7)]
+    for w in range(num_weeks):
+        for d in range(7):
+            day = start_monday + datetime.timedelta(days=w * 7 + d)
+            if day <= today:
+                grid[d][w] = day
+
+    month_chars = [" "] * (num_weeks * 2 + 2)
+    last_month = None
+    last_pos = None
+    first_shown_dt = None
+
+    for w in range(num_weeks):
+        m = None
+        for d in range(7):
+            dt = start_monday + datetime.timedelta(days=w * 7 + d)
+            if dt.day == 1 and dt <= today:
+                m = dt
+                break
+        if m is None:
+            dt = start_monday + datetime.timedelta(days=w * 7)
+            if dt.month != last_month and dt <= today:
+                m = dt
+
+        if m and m.month != last_month:
+            m_name = m.strftime("%b")
+            pos = w * 2
+            if last_pos is None or pos - last_pos >= 4:
+                if pos + len(m_name) <= len(month_chars):
+                    for i, c in enumerate(m_name):
+                        month_chars[pos + i] = c
+                    if first_shown_dt is None:
+                        first_shown_dt = m
+                    last_month = m.month
+                    last_pos = pos
+
+    # Heatmap duration label reflects only the visible heatmap span
+    span_start = first_shown_dt or start_monday
+    if span_start.year == today.year:
+        if span_start.month == today.month:
+            heatmap_span = today.strftime("%b %Y")
+        else:
+            heatmap_span = f"{span_start.strftime('%b')} - {today.strftime('%b %Y')}"
+    else:
+        heatmap_span = f"{span_start.strftime('%b %Y')} - {today.strftime('%b %Y')}"
+
+    spacious = term_rows >= 29
+    compact  = term_rows < 27
+    tight    = term_rows < 24
+
+    lines: list[str] = []
+
+    # Top-left branding
+    lines.append(f"{accent}{ANSI.BOLD}px7-music{ANSI.RESET} {ANSI.DIM}/ stats{ANSI.RESET}")
+    if spacious:
+        lines.append("")
+
+    # Hero 5-row ASCII metric (hours listened, or minutes if under 1 hour)
+    if total_play >= 3600:
+        hero_val = f"{rank['hours']:.1f}h"
+        hero_sub = "HOURS LISTENED"
+    else:
+        mins = int(total_play // 60)
+        hero_val = f"{mins}m"
+        hero_sub = "MINUTES LISTENED"
+
+    hero_rows = _render_hero_ascii(hero_val, accent)
+    if _visible_len(hero_rows[0]) <= content_w:
+        for hr in hero_rows:
+            lines.append(center_in(hr))
+    else:
+        lines.append(center_in(f"{accent}{ANSI.BOLD}{hero_val}{ANSI.RESET}"))
+
+    lines.append(center_in(f"{ANSI.DIM}{hero_sub}{ANSI.RESET}"))
+    if not compact:
+        lines.append("")
+
+    # Rank badge & progress bar
+    bar_w = 20 if content_w >= 54 else 12
+    filled = int(round(rank["progress"] * bar_w))
+    bar_str = f"{accent}{'━' * filled}{ANSI.RESET}{ANSI.DIM}{'░' * (bar_w - filled)}{ANSI.RESET}"
+    pct_str = f"{int(round(rank['progress'] * 100))}%"
+    rank_label = f"{accent}{ANSI.BOLD}RANK {rank['roman']} · {rank['title'].upper()}{ANSI.RESET}"
+
+    rank_line = f"{rank_label}   {bar_str}  {accent}{pct_str}{ANSI.RESET}"
+    if _visible_len(rank_line) <= content_w:
+        lines.append(center_in(rank_line))
+    else:
+        lines.append(center_in(rank_label))
+        lines.append(center_in(f"{bar_str}  {accent}{pct_str}{ANSI.RESET}"))
+
+    if rank["next_title"]:
+        lines.append(center_in(f"{ANSI.DIM}{rank['remaining_h']:.1f}h to {rank['next_title']}{ANSI.RESET}"))
+    else:
+        lines.append(center_in(f"{accent}MAX RANK ACHIEVED{ANSI.RESET}"))
+
+    if spacious:
+        lines.append("")
+    if not tight:
+        lines.append("")
+
+    # Heatmap block (centered within content_w)
+    hm_offset = max(0, (content_w - heatmap_w) // 2)
+    hm_indent = " " * hm_offset
+
+    # Duration label right-aligned above heatmap's top-right corner
+    span_pad = max(0, heatmap_w - 1 - len(heatmap_span))
+    lines.append(hm_indent + (" " * span_pad) + f"{ANSI.DIM}{heatmap_span}{ANSI.RESET}")
+
+    month_header = "   " + "".join(month_chars).rstrip()
+    lines.append(hm_indent + f"{ANSI.DIM}{month_header}{ANSI.RESET}")
+
+    # Compute max daily activity across visible days for relative heatmap scaling
+    max_sec = 0
+    max_tracks = 0
+    for w in range(num_weeks):
+        for d in range(7):
+            day = grid[d][w]
+            if day is not None:
+                d_data = disp_history.get(day.isoformat(), {})
+                max_sec = max(max_sec, d_data.get("play_time", 0))
+                max_tracks = max(max_tracks, d_data.get("tracks", 0))
+
+    days_labels = ["M", "T", "W", "T", "F", "S", "S"]
+    for d in range(7):
+        row_str = f"{ANSI.DIM}{days_labels[d]}{ANSI.RESET}  "
+        for w in range(num_weeks):
+            day = grid[d][w]
+            if day is None:
+                row_str += "  "
+            else:
+                d_str = day.isoformat()
+                d_data = disp_history.get(d_str, {})
+                t = d_data.get("tracks", 0)
+                sec = d_data.get("play_time", 0)
+                if t == 0 and sec == 0:
+                    lvl = 0
+                elif max_sec > 0 and sec == 0:
+                    lvl = 1
+                else:
+                    val = sec if max_sec > 0 else t
+                    max_val = max(1, max_sec if max_sec > 0 else max_tracks)
+                    ratio = val / max_val
+                    if ratio <= 0.25:
+                        lvl = 1
+                    elif ratio <= 0.50:
+                        lvl = 2
+                    elif ratio <= 0.75:
+                        lvl = 3
+                    else:
+                        lvl = 4
+                row_str += level_colors[lvl] + " "
+        lines.append(hm_indent + row_str.rstrip())
+
+    # Legend right-aligned to heatmap's bottom-right corner
+    leg_plain = "Less  · ■ ■ ■ ■  More"
+    if heatmap_w >= len(leg_plain) + 1:
+        leg_pad = max(0, heatmap_w - 1 - len(leg_plain))
+        leg_styled = f"{ANSI.DIM}Less  {ANSI.RESET}" + " ".join(level_colors) + f"  {ANSI.DIM}More{ANSI.RESET}"
+        lines.append(hm_indent + (" " * leg_pad) + leg_styled)
+    else:
+        leg_styled = " ".join(level_colors)
+        leg_pad = max(0, heatmap_w - 1 - _visible_len(leg_styled))
+        lines.append(hm_indent + (" " * leg_pad) + leg_styled)
+
+    if spacious:
+        lines.append("")
+    if not tight:
+        lines.append("")
+
+    # Bottom metrics: 4 evenly spread columns (or 2x2 on narrow terminals)
+    streak_color = ANSI.BOLD if streaks["active_today"] else ANSI.RED
+    metrics = [
+        (f"{streaks['current_streak']}d", "current streak", streak_color),
+        (f"{streaks['best_streak']}d",    "best streak",    accent),
+        (str(total_tracks),               "tracks played",  accent),
+        (str(total_sess),                 "sessions",       ANSI.BOLD),
+    ]
+
+    if content_w >= 56:
+        col_w = content_w // 4
+        val_row = ""
+        lbl_row = ""
+        for val, lbl, colr in metrics:
+            v_pad_l = (col_w - _visible_len(val)) // 2
+            v_pad_r = col_w - _visible_len(val) - v_pad_l
+            l_pad_l = (col_w - len(lbl)) // 2
+            l_pad_r = col_w - len(lbl) - l_pad_l
+            val_row += (" " * v_pad_l) + f"{colr}{ANSI.BOLD}{val}{ANSI.RESET}" + (" " * v_pad_r)
+            lbl_row += (" " * l_pad_l) + f"{ANSI.DIM}{lbl}{ANSI.RESET}" + (" " * l_pad_r)
+        lines.append(center_in(val_row))
+        lines.append(center_in(lbl_row))
+    else:
+        col_w = content_w // 2
+        for pair in (metrics[:2], metrics[2:]):
+            val_row = ""
+            lbl_row = ""
+            for val, lbl, colr in pair:
+                v_pad_l = (col_w - _visible_len(val)) // 2
+                v_pad_r = col_w - _visible_len(val) - v_pad_l
+                l_pad_l = (col_w - len(lbl)) // 2
+                l_pad_r = col_w - len(lbl) - l_pad_l
+                val_row += (" " * v_pad_l) + f"{colr}{ANSI.BOLD}{val}{ANSI.RESET}" + (" " * v_pad_r)
+                lbl_row += (" " * l_pad_l) + f"{ANSI.DIM}{lbl}{ANSI.RESET}" + (" " * l_pad_r)
+            lines.append(center_in(val_row))
+            lines.append(center_in(lbl_row))
+
+    # Top artists
+    if artists and not tight:
+        top_artists = sorted(artists.items(), key=lambda x: x[1], reverse=True)[:3]
+        artist_parts = [f"{a} ({cnt})" for a, cnt in top_artists]
+        artists_str = " · ".join(artist_parts)
+        prefix = "top artists · "
+        avail_art_w = max(10, content_w - len(prefix))
+        artists_disp = truncate_pad(artists_str, avail_art_w).strip()
+        if not compact:
+            lines.append("")
+        lines.append(center_in(f"{ANSI.DIM}{prefix}{ANSI.RESET}{accent}{artists_disp}{ANSI.RESET}"))
+
+    pad_top = max(0, (term_rows - len(lines)) // 2)
+    pad_left = max(0, (term_cols - content_w) // 2)
+
+    output = []
+    if pad_top > 0:
+        output.extend([""] * min(pad_top, max(0, term_rows - len(lines))))
+    for l in lines:
+        if len(output) < term_rows:
+            output.append((" " * pad_left) + l if l else "")
+
+    return output

@@ -22,6 +22,8 @@ from px7_music.utility.utils import (
     update_lyrics,
     autoplay_dashboard,
     filter_by_keywords,
+    render_session_summary,
+    build_stats_lines,
 )
 
 __all__ = [
@@ -46,5 +48,7 @@ __all__ = [
     "update_lyrics",
     "autoplay_dashboard",
     "filter_by_keywords",
+    "render_session_summary",
+    "build_stats_lines",
     "docs",
 ]
