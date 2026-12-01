@@ -11,7 +11,7 @@ from px7_music.core              import CommandParser
 from px7_music.core              import seek_handler
 from px7_music.core              import apply_saved, config_handler
 from px7_music.player            import get_player
-from px7_music.session           import session_tracker, show_stats
+from px7_music.session           import session_tracker, show_stats, prompt
 from px7_music.utility           import ANSI, Preloader, clear_screen, set_runtime_banner
 from px7_music.utility.docs      import print_installation_guide, get_help_text
 
@@ -114,7 +114,7 @@ def main():
                     print(f"{ANSI.DIM}Exited jukebox mode{ANSI.RESET}\n")
                     continue
 
-                command: str = input(f"{ANSI.DIM}px7{ANSI.RESET} {ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET} ")
+                command: str = prompt(commands=cmd_parser.commands.keys())
                 cmd_parser.parse(command)
 
             except (KeyboardInterrupt, EOFError):
