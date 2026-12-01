@@ -114,7 +114,7 @@ def main():
                     print(f"{ANSI.DIM}Exited jukebox mode{ANSI.RESET}\n")
                     continue
 
-                command: str = prompt(commands=cmd_parser.commands.keys())
+                command: str = prompt(f"{ANSI.DIM}px7{ANSI.RESET} {ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET} ", commands=cmd_parser.commands.keys())
                 cmd_parser.parse(command)
 
             except (KeyboardInterrupt, EOFError):

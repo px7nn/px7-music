@@ -652,7 +652,7 @@ def autoplay_dashboard(
     if show_lyrics and lyrics_type == "plain":
         badge = f"{ANSI.DIM}[↑/↓]{ANSI.RESET}"
     elif show_lyrics and lyrics_type == "synced":
-        badge = f"{ANSI.DIM}[A]{ANSI.RESET}"
+        badge = f"{ANSI.DIM}[S]{ANSI.RESET}"
     else:
         badge = ""
 

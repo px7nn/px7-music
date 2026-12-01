@@ -245,5 +245,6 @@ def get_help_text(_=None) -> None:
         + f"\n{div}\n"
         + f"  {D}Tip:{R}  {C}play{R}{D} loads results into the queue — {R}{C}load{R}{D} reloads without replaying.{R}\n"
         + f"  {D}      {C}favs{R}{D} and {R}{C}pl load{R}{D} also fill last results, so {R}{C}load{R}{D} works after both.{R}\n"
+        + f"  {D}      Use {R}{C}↑/↓{R}{D} for history and {R}{C}Tab{R}{D} to autocomplete commands & flags.{R}\n"
         + f"  {D}      Requires {R}{B}mpv{R}{D} or {R}{B}vlc{R}{D}.{R}\n"
     )

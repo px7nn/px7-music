@@ -102,10 +102,6 @@ if sys.platform.startswith("win"):
             return "HOME"
         if ch == "\x05":
             return "END"
-        if ch == "\x15":
-            return "CTRL_U"
-        if ch == "\x17":
-            return "CTRL_W"
         return ch
 
 else:
@@ -152,10 +148,6 @@ else:
             return "HOME"
         if b == b"\x05":
             return "END"
-        if b == b"\x15":
-            return "CTRL_U"
-        if b == b"\x17":
-            return "CTRL_W"
         lead = b[0]
         if lead >= 0xC0:
             need = 1 if lead < 0xE0 else (2 if lead < 0xF0 else 3)
@@ -179,7 +171,7 @@ def _render_line(display_str: str, buf: str, cursor: int, ghost: str) -> None:
 
 
 def prompt(
-    display_str: str | None = f"{ANSI.DIM}px7{ANSI.RESET} {ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET} ",
+    display_str: str | None,
     commands=None,
 ) -> str:
     """Read a command line with history (Up/Down), inline editing, and Tab completion."""
@@ -211,7 +203,7 @@ def prompt(
 
     def active_label() -> str:
         if last_status:
-            return f"{ANSI.DIM}╰─{ANSI.RESET}{ANSI.GREEN}{ANSI.BOLD}►{ANSI.RESET} "
+            return f"{ANSI.DIM}╰─{ANSI.RESET}{ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET} "
         return label
 
     if last_status:
@@ -234,7 +226,9 @@ def prompt(
                 Playback.poll_jukebox()
                 new_status = Playback.get_playback_status()
                 if new_status != last_status:
-                    if last_status:
+                    if last_status and not new_status:
+                        sys.stdout.write("\r\033[K\033[1A\r\033[K")
+                    elif last_status:
                         sys.stdout.write("\033[1A\r\033[K")
                     else:
                         sys.stdout.write("\r\033[K")
@@ -292,20 +286,6 @@ def prompt(
 
             elif key == "END":
                 cursor = len(buf)
-
-            elif key == "CTRL_U":
-                buf = buf[cursor:]
-                cursor = 0
-
-            elif key == "CTRL_W":
-                if cursor > 0:
-                    i = cursor
-                    while i > 0 and buf[i - 1] == " ":
-                        i -= 1
-                    while i > 0 and buf[i - 1] != " ":
-                        i -= 1
-                    buf = buf[:i] + buf[cursor:]
-                    cursor = i
 
             elif key == "UP":
                 if history and hist_idx > 0:
