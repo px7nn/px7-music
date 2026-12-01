@@ -79,7 +79,6 @@ _LOGO_TEMPLATE = [
     f"    ██╔═══╝  ██╔██╗    ██╔╝   ",
     f"    ██║     ██╔╝ ██╗   ██║    ",
     f"    ╚═╝     ╚═╝  ╚═╝   ╚═╝    ",
-    f" - - - - Terminal Music - - - - ",
 ]
 
 _banner_args = {}
@@ -96,26 +95,19 @@ def _build_banner() -> str:
     player  = _banner_args.get("player", "")
 
     G = ANSI.GREEN
+    D = ANSI.DIM
+    R = ANSI.RESET
 
-    lines = [
-        f"{G}{_LOGO_TEMPLATE[0]}{ANSI.RESET}",
-        f"{G}{_LOGO_TEMPLATE[1]}{ANSI.RESET}",
-        f"{G}{_LOGO_TEMPLATE[2]}{ANSI.RESET}",
-        f"{G}{_LOGO_TEMPLATE[3]}{ANSI.RESET}",
-        f"{G}{_LOGO_TEMPLATE[4]}{ANSI.RESET}",
-        f"{G}{_LOGO_TEMPLATE[5]}{ANSI.RESET}",
-        f"{ANSI.DIM}{_LOGO_TEMPLATE[6]}{ANSI.RESET}",
-    ]
+    lines = [f"{G}{row}{R}" for row in _LOGO_TEMPLATE]
 
-    annotations = [
-        ("version", f"v{version}"),
-        ("os",      os_name),
-        ("player",  player),
-    ]
-    for ann_i, line_i in enumerate((1, 2, 3)):
-        label, value = annotations[ann_i]
-        ann = f"{ANSI.DIM}{label}{ANSI.RESET} {G}{value}{ANSI.RESET}"
-        lines[line_i] = lines[line_i] + "    " + ann
+    annotations = {
+        1: f"{ANSI.BOLD}px7-music{R} {G}v{version}{R}",
+        2: f"{D}{os_name.lower()} · {player}{R}",
+        4: f"{G}help{R} {D}· commands{R}",
+        5: f"{G}/j{R} {D}· jukebox   {G}stats{R} {D}· activity{R}",
+    }
+    for line_i, ann in annotations.items():
+        lines[line_i] = f"{lines[line_i]}  {ann}"
 
     return "\n" + "\n".join(lines) + "\n"
 
@@ -271,42 +263,47 @@ def _total_duration(tracks: list[dict]) -> str:
 # Print Helpers
 # ----------------------------------------------------------------------------- #
 
-def _print_track_line(i: int, title_raw: str, channel: str, duration: str):
-    term_w  = shutil.get_terminal_size((80, 24)).columns
-    INDEX_W = 4
-    DUR_W   = len(f"[{duration:>5}]") + 1
-    title_w = max(10, term_w - INDEX_W - DUR_W - 1)
+def _list_width() -> int:
+    term_w = shutil.get_terminal_size((80, 24)).columns
+    return max(36, min(term_w - 4, 72))
+
+
+def _print_section_header(title: str, meta: str = "") -> None:
+    w = _list_width()
+    meta_str = f" {ANSI.DIM}· {meta}{ANSI.RESET}" if meta else ""
+    print(f"\n  {ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET} {ANSI.BOLD}{title}{ANSI.RESET}{meta_str}")
+    print(f"  {ANSI.DIM}{'─' * w}{ANSI.RESET}")
+
+
+def _print_track_line(i: int, title_raw: str, channel: str, duration: str, is_current: bool = False):
+    w = _list_width()
+    marker = f"{ANSI.GREEN}{ANSI.BOLD}▸{ANSI.RESET}" if is_current else " "
+    idx_color = ANSI.GREEN if is_current else ANSI.DIM
+    title_style = f"{ANSI.GREEN}{ANSI.BOLD}" if is_current else ANSI.BOLD
+
+    dur_str = f"{duration:>5}"
+    title_w = max(12, w - 6 - len(dur_str) - 2)
     title   = truncate_pad(title_raw, title_w)
+    chan    = truncate_pad(channel, max(12, w - 6)).rstrip()
+
     print(
-        f"{ANSI.YELLOW}{i:>2}.{ANSI.RESET} "
-        f"{ANSI.BOLD}{title}{ANSI.RESET} "
-        f"{ANSI.GRAY}[{duration:>5}]{ANSI.RESET}"
+        f"  {marker} {idx_color}{i:>2}.{ANSI.RESET} "
+        f"{title_style}{title}{ANSI.RESET}  "
+        f"{ANSI.DIM}{dur_str}{ANSI.RESET}"
     )
-    print(f"    {ANSI.DIM}{channel}{ANSI.RESET}\n")
+    print(f"        {ANSI.DIM}{chan}{ANSI.RESET}")
 
 
 def _print_collection_header(kind: str, name: str | None, tracks: list[dict]):
-    term_w  = shutil.get_terminal_size((80, 24)).columns
-    divider = f"{ANSI.DIM}{'─' * min(term_w, 52)}{ANSI.RESET}"
-    total   = _total_duration(tracks)
-    count   = len(tracks)
-    print()
-    if name:
-        print(f"  {ANSI.BOLD}{kind}:{ANSI.RESET} {ANSI.GREEN}{ANSI.BOLD}{name}{ANSI.RESET}")
-    else:
-        print(f"  {ANSI.BOLD}{kind}{ANSI.RESET}")
-    print(
-        f"  {ANSI.DIM}Duration:{ANSI.RESET} {ANSI.CYAN}{total}{ANSI.RESET}"
-        f"   {ANSI.DIM}Showing:{ANSI.RESET} {ANSI.CYAN}{count}{ANSI.RESET}"
-    )
-    print(f"  {divider}\n")
+    total = _total_duration(tracks)
+    count = len(tracks)
+    unit  = "track" if count == 1 else "tracks"
+    label = f"{kind.lower()} · {name}" if name else kind.lower()
+    _print_section_header(label, f"{count} {unit} · {total}")
 
 
 def print_queue(queue: list[dict], CURRENT_INDEX, no_compact):
-    if CURRENT_INDEX == -1:
-        start = 0
-    else:
-        start = CURRENT_INDEX
+    start = 0 if CURRENT_INDEX == -1 else CURRENT_INDEX
 
     visible_tracks = queue[start:]
     total_visible  = len(visible_tracks)
@@ -317,41 +314,35 @@ def print_queue(queue: list[dict], CURRENT_INDEX, no_compact):
     else:
         display_count = total_visible
 
-    print(f"\n{ANSI.GREEN}{ANSI.BOLD}=== Queue ==={ANSI.RESET}\n")
+    total = _total_duration(visible_tracks)
+    unit  = "track" if total_visible == 1 else "tracks"
+    _print_section_header("queue", f"{total_visible} {unit} · {total}")
 
     for offset, track in enumerate(visible_tracks[:display_count]):
-        real_i     = start + offset
-        display_i  = real_i + 1
-
-        title    = truncate_pad(track.get("title",   "Unknown Title"),   45)
-        channel  = truncate_pad(track.get("channel", "Unknown Channel"), 30)
-        duration = format_duration(track.get("duration"))
-
-        is_current  = (real_i == CURRENT_INDEX)
-        title_style = f"{ANSI.GREEN}{ANSI.BOLD}" if is_current else ANSI.BOLD
-        index_style = ANSI.GREEN if is_current else ANSI.YELLOW
-
-        print(
-            f"{index_style}{display_i:>2}.{ANSI.RESET} "
-            f"{title_style}{title}{ANSI.RESET} "
-            f"{ANSI.GRAY}[{duration:>5}]{ANSI.RESET}"
+        real_i    = start + offset
+        display_i = real_i + 1
+        _print_track_line(
+            display_i,
+            track.get("title", "Unknown Title"),
+            track.get("channel", "Unknown Channel"),
+            format_duration(track.get("duration")),
+            is_current=(real_i == CURRENT_INDEX),
         )
-        print(f"    {ANSI.DIM}{channel}{ANSI.RESET}\n")
 
     if compact and total_visible > config.COMPACT_THRESHOLD:
         hidden = total_visible - config.COMPACT_THRESHOLD
-        print(
-            f"  {ANSI.DIM}... and {hidden} more  "
-            f"(use  {ANSI.RESET}{ANSI.CYAN}queue --no-compact{ANSI.RESET}{ANSI.DIM}  to see all){ANSI.RESET}"
-        )
+        print(f"\n  {ANSI.DIM}+ {hidden} more · queue --no-compact{ANSI.RESET}")
+    print()
 
 
-def print_results(results: list[dict], header: str|None = "=== Search Results ==="):
+def print_results(results: list[dict], header: str | None = "search results"):
     if not results:
-        print("No results found.")
+        print(f"  {ANSI.DIM}No results found.{ANSI.RESET}")
         return
     if header is not None:
-        print(f"\n{ANSI.GREEN}{ANSI.BOLD}{header}{ANSI.RESET}\n")
+        clean_hdr = header.strip("= ").lower()
+        unit = "track" if len(results) == 1 else "tracks"
+        _print_section_header(clean_hdr, f"{len(results)} {unit}")
     for i, item in enumerate(results, 1):
         _print_track_line(
             i,
@@ -359,17 +350,17 @@ def print_results(results: list[dict], header: str|None = "=== Search Results ==
             item.get("channel", "Unknown Channel"),
             format_duration(item.get("duration")),
         )
+    if header is not None:
+        print()
 
 
 def print_playlist_results(results):
-    print(
-        f"\n{ANSI.GREEN}{ANSI.BOLD}Playlist loaded — "
-        f"{len(results)} track{'s' if len(results) != 1 else ''}{ANSI.RESET}\n"
-        f"{ANSI.DIM}Use  load  to push to queue, or  play <n>  to start a specific track.{ANSI.RESET}\n"
-    )
+    unit = "track" if len(results) == 1 else "tracks"
+    _print_section_header("playlist loaded", f"{len(results)} {unit}")
+    print(f"  {ANSI.DIM}Use 'load' to push to queue, or 'play <n>' to start.{ANSI.RESET}")
     print_results(results[:config.COMPACT_THRESHOLD], None)
     if len(results) > config.COMPACT_THRESHOLD:
-        print(f"  {ANSI.DIM}... and {len(results) - config.COMPACT_THRESHOLD} more{ANSI.RESET}")
+        print(f"\n  {ANSI.DIM}+ {len(results) - config.COMPACT_THRESHOLD} more{ANSI.RESET}")
     print()
 
 
@@ -384,20 +375,24 @@ def print_favs(favs: list[dict], compact: bool = True):
             format_duration(track.get("duration")),
         )
     if compact and len(favs) > config.COMPACT_THRESHOLD:
-        print(f"  {ANSI.DIM}... and {len(favs) - config.COMPACT_THRESHOLD} more  "
-              f"(use  {ANSI.RESET}{ANSI.CYAN}favs --no-compact{ANSI.RESET}{ANSI.DIM}  to see all){ANSI.RESET}")
+        print(f"\n  {ANSI.DIM}+ {len(favs) - config.COMPACT_THRESHOLD} more · favs --no-compact{ANSI.RESET}")
     print()
 
 
 def print_playlists(plist: list[dict]):
-    print(f"\n{ANSI.GREEN}{ANSI.BOLD}=== Playlists ({len(plist)}) ==={ANSI.RESET}\n")
+    w = _list_width()
+    _print_section_header("playlists", str(len(plist)))
     for i, pl in enumerate(plist, 1):
         name  = pl["name"]
         count = pl["track_count"]
+        unit  = "track" if count == 1 else "tracks"
+        cnt_str = f"{count} {unit}"
+        name_w = max(12, w - 6 - len(cnt_str) - 2)
+        name_disp = truncate_pad(name, name_w)
         print(
-            f"{ANSI.YELLOW}{i:>2}.{ANSI.RESET} "
-            f"{ANSI.BOLD}{name}{ANSI.RESET}  "
-            f"{ANSI.DIM}{count} track{'s' if count != 1 else ''}{ANSI.RESET}"
+            f"    {ANSI.DIM}{i:>2}.{ANSI.RESET} "
+            f"{ANSI.WHITE}{name_disp}{ANSI.RESET}  "
+            f"{ANSI.DIM}{cnt_str}{ANSI.RESET}"
         )
     print()
 
@@ -413,8 +408,7 @@ def print_playlist(name: str, tracks: list[dict], compact: bool = True):
             format_duration(track.get("duration")),
         )
     if compact and len(tracks) > config.COMPACT_THRESHOLD:
-        print(f"  {ANSI.DIM}... and {len(tracks) - config.COMPACT_THRESHOLD} more  "
-              f"(use  {ANSI.RESET}{ANSI.CYAN}pl show {name} --no-compact{ANSI.RESET}{ANSI.DIM}  to see all){ANSI.RESET}")
+        print(f"\n  {ANSI.DIM}+ {len(tracks) - config.COMPACT_THRESHOLD} more · pl show {name} --no-compact{ANSI.RESET}")
     print()
 
 
