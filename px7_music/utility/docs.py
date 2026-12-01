@@ -242,6 +242,16 @@ def get_help_text(_=None) -> None:
         + cmd("help",    "", "",        "Show this help screen")
         + cmd("exit",    "", "",        "Quit PX7 Music")
 
+        + f"\n{div}"
+        + section("LISTENING RANKS")
+        + f"  {D}The {C}stats{R}{D} theme dynamically shifts with hours listened:{R}\n\n"
+        + f"      {B}I{R}   {C}{'Listener':<14}{R}{D}{'0h – 2h':<12}Sky Blue{R}\n"
+        + f"      {B}II{R}  {C}{'Crate Digger':<14}{R}{D}{'2h – 10h':<12}Emerald Green{R}\n"
+        + f"      {B}III{R} {C}{'Audiophile':<14}{R}{D}{'10h – 30h':<12}Electric Cyan{R}\n"
+        + f"      {B}IV{R}  {C}{'Vinylist':<14}{R}{D}{'30h – 75h':<12}Royal Violet{R}\n"
+        + f"      {B}V{R}   {C}{'Soundsmith':<14}{R}{D}{'75h – 150h':<12}Amber Gold{R}\n"
+        + f"      {B}VI{R}  {C}{'Maestro':<14}{R}{D}{'150h+':<12}Crimson Rose{R}\n"
+
         + f"\n{div}\n"
         + f"  {D}Tip:{R}  {C}play{R}{D} loads results into the queue — {R}{C}load{R}{D} reloads without replaying.{R}\n"
         + f"  {D}      {C}favs{R}{D} and {R}{C}pl load{R}{D} also fill last results, so {R}{C}load{R}{D} works after both.{R}\n"

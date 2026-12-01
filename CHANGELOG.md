@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-01
+
+### Added
+- Zero-dependency, cross-platform interactive prompt (`session/prompt.py`) with `Up`/`Down` command history, inline cursor editing, dimmed ghost suggestions, and `Tab` autocompletion for commands, subcommands, config keys, and flags
+- Live 2-line playback status prompt (`╭─[title  mm:ss / mm:ss]` / `╰─► `) with background queue auto-advance (`poll_jukebox` + `PROMPT_MODE`) while typing
+- Rank system (`Listener` → `Maestro`) with dynamic rank-based RGB color themes and a 5-row chunky ASCII hero metric in `stats`
+- Relative heatmap intensity scaling based on peak daily listening time
+
+### Changed
+- Redesigned `stats` dashboard as a borderless, centered view with heatmap date span and red/normal current-streak indicator
+- Redesigned Jukebox dashboard as a borderless layout with a sleek `━●─` playhead seekbar and lowercase `▸ up next` / `▸ lyrics` tabs
+- Upgraded command area startup banner, `px7 ▸ ` prompt, `now playing`, and unified 2-line track lists across `search`, `queue`, `favs`, and playlists
+- Moved stats and session summary UI rendering from `tracker.py` into `utility/utils.py`
+
+---
+
+
 ## [1.9.0] - 2026-11-30
 
 ### Added

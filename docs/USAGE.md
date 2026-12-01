@@ -1,6 +1,6 @@
 ### [← Back to README](../README.md)
 
-**Sections:** [Search & Play](#search--play) • [Playback](#playback-controls) • [Queue & Info](#queue--info) • [Favorites](#favorites) • [Playlists](#playlists) • [Piping](#pipe--) • [Jukebox Mode (/j, /l)](#jukebox-mode) • [Config](#config) • [Volume](#volume) • [Utility](#utility)
+**Sections:** [Search & Play](#search--play) • [Playback](#playback-controls) • [Queue & Info](#queue--info) • [Favorites](#favorites) • [Playlists](#playlists) • [Piping](#pipe--) • [Jukebox Mode (/j, /l)](#jukebox-mode) • [Config](#config) • [Volume](#volume) • [Utility](#utility) • [Ranks](#listening-ranks)
 
 ---
 
@@ -33,6 +33,8 @@ The active results can also be loaded directly into the queue with `load`.
 ```shell
 command [arguments] [--flags]
 ```
+
+> **Interactive Prompt:** Use `↑` / `↓` to browse session history, `Tab` or `→` to accept ghost suggestions/autocomplete commands and `--flags`, and `←` / `→` for inline cursor editing. When a track is active, the prompt displays a live `╭─[title  pos / dur]` status bar and automatically advances through the queue.
 
 ### Search & Play
 
@@ -317,6 +319,21 @@ Tune persistent settings that survive across sessions.
 | `exit` | Quit PX7 Music |
 
 ```shell
->> stats            # open interactive stats dashboard (press Q or X to close)
->> stats reset      # clear all listening stats and streak records
+px7 ▸ stats         # open interactive stats dashboard (press Q, X, Esc, or Enter to close)
+px7 ▸ stats reset   # clear all listening stats and streak records
 ```
+
+---
+
+### Listening Ranks
+
+The `stats` dashboard theme dynamically shifts to match your current rank based on total hours listened:
+
+| Rank | Title | Hours Listened | Theme |
+|------|-------|----------------|-------|
+| **I** | `Listener` | `0h – 2h` | Sky Blue |
+| **II** | `Crate Digger` | `2h – 10h` | Emerald Green |
+| **III** | `Audiophile` | `10h – 30h` | Electric Cyan |
+| **IV** | `Vinylist` | `30h – 75h` | Royal Violet |
+| **V** | `Soundsmith` | `75h – 150h` | Amber Gold |
+| **VI** | `Maestro` | `150h+` | Crimson Rose |

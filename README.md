@@ -1,43 +1,43 @@
-<img align="left" src="https://github.com/user-attachments/assets/392ef3a2-86e0-4150-92e1-abecef2d8739" width="333px">
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/392ef3a2-86e0-4150-92e1-abecef2d8739" width="160px" alt="PX7 Music"/>
+</p>
 
-<div id="toc">
-  <ul style="list-style: none">
-    <summary>
-      <h1>PX7 Music</h1>
-    </summary>
-  </ul>
-</div>
+<h1 align="center">PX7 Music</h1>
 
-**A fast terminal music player that streams YouTube audio through MPV or VLC.**  
-  
-*Search, queue, favorite, and organize music without leaving your terminal.*  
-*No downloads. No browser tabs. No ads.*
+<p align="center">
+  <b>A fast terminal music player that streams YouTube audio through MPV or VLC.</b><br/>
+  <i>Search, queue, favorite, and organize music without leaving your terminal. No downloads. No browser tabs. No ads.</i>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-%3E%3D3.10-22b836?style=for-the-badge&labelColor=000000" height="30px"/>
+  &nbsp;&nbsp;
+  <img src="https://img.shields.io/pypi/v/px7-music?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
+  &nbsp;&nbsp;
+  <img src="https://img.shields.io/badge/interface-CLI-black?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
+  &nbsp;&nbsp;
+  <img src="https://img.shields.io/github/license/px7nn/px7-music?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
+</p>
 
 ```shell
->> search radiohead
-  1.  Creep — Radiohead
-  2.  No Surprises — Radiohead
-  3.  Karma Police — Radiohead
+px7 ▸ search radiohead
+  ▸ search results · 3 tracks
+  ────────────────────────────────────────
+     1. Creep                        03:58
+        Radiohead
+     2. No Surprises                 03:45
+        Radiohead
+     3. Karma Police                 04:24
+        Radiohead
 
->> play 2
-  ♪  Now Playing: No Surprises — Radiohead
+px7 ▸ play 2
+  ▸ now playing · 03:45
+  ────────────────────────────────────────
+  No Surprises
+  Radiohead
 ```
 
 ---
-
-<br clear="left"/>
-
-<p align="center">
-  
-<img src="https://img.shields.io/badge/python-%3E%3D3.10-22b836?style=for-the-badge&labelColor=000000" height="30px"/>
-&nbsp;&nbsp;
-<img src="https://img.shields.io/pypi/v/px7-music?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
-&nbsp;&nbsp;
-<img src="https://img.shields.io/badge/interface-CLI-black?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
-&nbsp;&nbsp;
-<img src="https://img.shields.io/github/license/px7nn/px7-music?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
-
-</p>
 
 <!-- TODO: add a new preview -->
 
@@ -45,9 +45,10 @@
 
 - Stream audio directly from YouTube — no downloads, no accounts
 - Persistent favorites and playlists saved across sessions
-- Queue management with shuffle support
-- Hands-free jukebox mode with live playback UI and synchronized lyrics
-- Interactive listening stats dashboard with contribution heatmap, streaks, and session recaps
+- Queue management with shuffle support and automatic background track advance
+- Cross-platform interactive prompt with command history, ghost suggestions, Tab completion, and live playback status
+- Borderless jukebox mode with playhead seekbar and synchronized lyrics
+- [Rank-themed](./docs/USAGE.md#listening-ranks) `stats` dashboard with 5-row hero hours, contribution heatmap, streaks, and session recaps
 - MPV and VLC backend support
 
 ## Requirements
@@ -70,14 +71,14 @@ px7-music -v        # Show version and exit (or --version)
 ## Quick Start
 
 ```shell
->> /s <song/artist to search>   # Queries YT to return a list of songs
->> play 2                       # Plays the #2 result
->> fav add                      # Adds the currently playing song to favs
+px7 ▸ /s <song/artist>            # Search YouTube (Tab to autocomplete)
+px7 ▸ play 2                      # Play the #2 result
 
->> /s radiohead -> My_Playlist  # Creates/prepends the results to My_Playlist
-
->> /j                           # /j or jukebox enables jukebox mode
->> stats                        # View listening activity heatmap & streaks
+╭─[No Surprises  01:24 / 03:45]
+╰─► fav add                       # Add current track to favorites
+╰─► /s radiohead -> My_Playlist   # Save results to a playlist
+╰─► /j                            # Enter jukebox mode (/l for lyrics tab)
+╰─► stats                         # View rank-themed listening stats
 ```
 
 ## Usage
@@ -148,7 +149,8 @@ px7_music/
 │   ├── player.py           # MPV and VLC backend implementations
 │   └── playback.py         # queue state, playback control, jukebox events
 ├── session/
-│   └── tracker.py          # session tracker, stats persistence & heatmap dashboard
+│   ├── prompt.py           # cross-platform interactive prompt, history & autocomplete
+│   └── tracker.py          # session tracker, stats persistence & streak calculation
 └── utility/
     ├── docs.py             # help text and installation guide
     └── utils.py            # ANSI codes, spinner, banner builder, screen utilities
