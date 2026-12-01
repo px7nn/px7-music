@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 from px7_music.core.cfg_manager import _TUNABLE
 from px7_music.core.handler import (
@@ -69,7 +70,12 @@ def _get_matches(buf: str, cursor: int, commands: list[str]) -> tuple[int, str, 
 if sys.platform.startswith("win"):
     import msvcrt
 
-    def _read_key() -> str:
+    def _read_key(timeout: float = 0.25) -> str | None:
+        deadline = time.monotonic() + timeout
+        while not msvcrt.kbhit():
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(0.02)
         ch = msvcrt.getwch()
         if ch in ("\x00", "\xe0"):
             ch2 = msvcrt.getwch()
@@ -107,8 +113,10 @@ else:
     import termios
     import tty
 
-    def _read_key() -> str:
+    def _read_key(timeout: float = 0.25) -> str | None:
         fd = sys.stdin.fileno()
+        if not select.select([fd], [], [], timeout)[0]:
+            return None
         b = os.read(fd, 1)
         if not b:
             return "CTRL_D"
@@ -180,6 +188,8 @@ def prompt(
     if not sys.stdin.isatty():
         return input(label)
 
+    import px7_music.player.playback as Playback
+
     cmds = _get_commands(commands)
     buf = ""
     cursor = 0
@@ -197,7 +207,16 @@ def prompt(
             return ""
         return matches[0][len(token):]
 
-    _render_line(label, buf, cursor, "")
+    last_status = Playback.get_playback_status()
+
+    def active_label() -> str:
+        if last_status:
+            return f"{ANSI.DIM}╰─{ANSI.RESET}{ANSI.GREEN}{ANSI.BOLD}►{ANSI.RESET} "
+        return label
+
+    if last_status:
+        sys.stdout.write(f"\r\033[K{last_status}\n")
+    _render_line(active_label(), buf, cursor, "")
 
     unix_fd = None
     unix_old = None
@@ -206,16 +225,31 @@ def prompt(
         unix_old = termios.tcgetattr(unix_fd)
         tty.setcbreak(unix_fd)
 
+    Playback.PROMPT_MODE = True
     try:
         while True:
             key = _read_key()
+
+            if key is None:
+                Playback.poll_jukebox()
+                new_status = Playback.get_playback_status()
+                if new_status != last_status:
+                    if last_status:
+                        sys.stdout.write("\033[1A\r\033[K")
+                    else:
+                        sys.stdout.write("\r\033[K")
+                    if new_status:
+                        sys.stdout.write(f"{new_status}\n")
+                    last_status = new_status
+                    _render_line(active_label(), buf, cursor, current_ghost())
+                continue
 
             if key != "TAB":
                 tab_matches = []
                 tab_idx = -1
 
             if key == "ENTER":
-                _render_line(label, buf, len(buf), "")
+                _render_line(active_label(), buf, len(buf), "")
                 sys.stdout.write("\n")
                 sys.stdout.flush()
                 cleaned = buf.strip()
@@ -319,7 +353,8 @@ def prompt(
                 cursor += 1
                 hist_idx = len(history)
 
-            _render_line(label, buf, cursor, current_ghost())
+            _render_line(active_label(), buf, cursor, current_ghost())
     finally:
+        Playback.PROMPT_MODE = False
         if unix_fd is not None and unix_old is not None:
             termios.tcsetattr(unix_fd, termios.TCSADRAIN, unix_old)

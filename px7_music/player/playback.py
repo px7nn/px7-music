@@ -1,4 +1,5 @@
 import random
+import shutil
 import threading
 
 import px7_music.core.youtube        as yt
@@ -9,12 +10,15 @@ from px7_music.session import session_tracker
 from px7_music.utility import (
     ANSI, 
     Preloader, 
+    format_duration,
+    truncate_pad,
     print_results, 
     print_queue,
     print_favs, 
     print_playlist, 
     print_playlist_results
 )
+from px7_music.utility.utils import _print_section_header
 
 
 spinner = Preloader()
@@ -23,6 +27,11 @@ spinner = Preloader()
 
 pname: str     | None = None
 player: Player | None = None
+PROMPT_MODE: bool     = False
+
+
+def _quiet() -> bool:
+    return JB.JUKEBOX or PROMPT_MODE
 
 # -- Queue state ---------------------------------------------------------------
 
@@ -137,23 +146,23 @@ def play(idx: int):
 def _play_current(new_index: int):
     global CURRENT_INDEX
 
-    indices_to_try = (range(new_index, len(QUEUE)) if JB.JUKEBOX else [new_index])
+    indices_to_try = (range(new_index, len(QUEUE)) if _quiet() else [new_index])
 
     for idx in indices_to_try:
         track = QUEUE[idx]
 
-        if not JB.JUKEBOX:
+        if not _quiet():
             spinner.start("Getting stream url ... ")
 
         stream_url = yt.get_stream_url(track["video_url"])
 
-        if not JB.JUKEBOX:
+        if not _quiet():
             spinner.stop()
         
         if stream_url:
             break
 
-        if not JB.JUKEBOX:
+        if not _quiet():
             print(
                 f"{ANSI.RED}Failed to get stream URL.{ANSI.RESET}\n"
                 f"{ANSI.DIM}Use a VPN / different network if YouTube is geo-blocking or rate-limiting{ANSI.RESET}"
@@ -168,19 +177,19 @@ def _play_current(new_index: int):
     player.play(stream_url)
     session_tracker.on_play(track)
 
-    if not JB.JUKEBOX:
+    if not _quiet():
         show_current()
 
 
 def play_prev(_=None):
     if not QUEUE:
-        if not JB.JUKEBOX:
+        if not _quiet():
             print("Queue is empty.")
         return
 
     new_index = CURRENT_INDEX - 1
     if new_index < 0:
-        if not JB.JUKEBOX:
+        if not _quiet():
             print("Start of queue.")
         return
 
@@ -189,13 +198,13 @@ def play_prev(_=None):
 
 def play_next(_=None):
     if not QUEUE:
-        if not JB.JUKEBOX:
+        if not _quiet():
             print("Queue is empty.")
         return
 
     new_index = CURRENT_INDEX + 1
     if new_index >= len(QUEUE):
-        if not JB.JUKEBOX:
+        if not _quiet():
             print("End of queue.")
         return
 
@@ -237,14 +246,14 @@ def add_all_to_queue(flag_next: bool = False) -> int:
 def pause(_=None):
     player.pause()
     session_tracker.on_pause()
-    if not JB.JUKEBOX:
+    if not _quiet():
         print("Player paused")
 
 
 def resume(_=None):
     player.resume()
     session_tracker.on_resume()
-    if not JB.JUKEBOX:
+    if not _quiet():
         print("Player resumed")
 
 
@@ -266,14 +275,40 @@ def get_volume():
 
 def show_current(_=None):
     if CURRENT_INDEX == -1 or not QUEUE:
-        print("No track is currently playing.")
+        print(f"  {ANSI.DIM}No track is currently playing.{ANSI.RESET}")
         return
 
     track = QUEUE[CURRENT_INDEX]
-    print(f"\n{ANSI.GREEN}{ANSI.BOLD}=== Now Playing ==={ANSI.RESET}\n")
-    print(f"{ANSI.BOLD}{track.get('title', 'Unknown Title')}{ANSI.RESET}")
-    print(f"{ANSI.DIM}{track.get('channel', 'Unknown Channel')}{ANSI.RESET}")
-    print(f"{ANSI.GRAY}{track.get('video_url')}{ANSI.RESET}\n")
+    dur = format_duration(track.get("duration"))
+    _print_section_header("now playing", dur)
+    print(f"  {ANSI.BOLD}{track.get('title', 'Unknown Title')}{ANSI.RESET}")
+    print(f"  {ANSI.DIM}{track.get('channel', 'Unknown Channel')}{ANSI.RESET}")
+    print(f"  {ANSI.GRAY}{track.get('video_url')}{ANSI.RESET}\n")
+
+
+def get_playback_status() -> str:
+    """Return a dimmed '╭─[title  mm:ss / mm:ss]' line (max 48 inner chars), or '' when idle."""
+    if CURRENT_INDEX == -1 or not QUEUE or not player:
+        return ""
+    if CURRENT_INDEX >= len(QUEUE):
+        return ""
+
+    state = (player.get_state() or "").lower()
+    if state in ("idle", "stopped", ""):
+        return ""
+
+    track = QUEUE[CURRENT_INDEX]
+    title = track.get("title", "Unknown Title")
+    pos_str = format_duration(player.get_time_pos())
+    dur_str = format_duration(track.get("duration"))
+    time_part = f"{pos_str} / {dur_str}"
+
+    cols = shutil.get_terminal_size((80, 24)).columns
+    max_inside = min(48, max(20, cols - 6))
+    title_budget = max(4, max_inside - len(time_part) - 2)
+    title_disp = truncate_pad(title, title_budget).rstrip()
+
+    return f"{ANSI.DIM}╭─[{title_disp}  {time_part}]{ANSI.RESET}"
 
 
 def show_queue(no_compact: bool = False) -> list[dict] | None:
