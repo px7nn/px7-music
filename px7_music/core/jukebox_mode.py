@@ -349,7 +349,7 @@ def run_jukebox_mode():
                 last_state        = current_state
                 last_size         = current_size
                 last_lyric_idx    = active_lyric_idx
-                _last_seekbar_pos = int(time_pos or 0)
+                _last_seekbar_pos = int(time_pos) if time_pos is not None else -1
             
             else:
                 if not no_track:
@@ -368,7 +368,7 @@ def run_jukebox_mode():
                             update_lyrics(_lyrics_row, lyrics_lines)
 
                     if _seekbar_row is not None:
-                        cur_sec = int(time_pos or 0)
+                        cur_sec = int(time_pos) if time_pos is not None else -1
                         if cur_sec != _last_seekbar_pos:
                             _last_seekbar_pos = cur_sec
                             update_seekbar(_seekbar_row, time_pos, queue[current].get("duration"))

@@ -140,7 +140,7 @@ def format_duration(seconds, human: bool = False) -> str:
         if m:
             return f"{m}m {sec:02d}s"
         return f"{sec}s"
-    if not seconds:
+    if seconds is None:
         return "--:--"
     s: int = int(seconds)
     h, rem = divmod(s, 3600)
@@ -424,7 +424,7 @@ def _jukebox_dims(term_cols: int) -> tuple[int, int]:
 
 
 def _build_seekbar_content(time_pos, duration, width: int) -> str:
-    pos_sec = int(time_pos or 0)
+    pos_sec = int(time_pos) if time_pos is not None else None
     dur_sec = int(duration or 0)
 
     pos_str = format_duration(pos_sec)
@@ -436,7 +436,7 @@ def _build_seekbar_content(time_pos, duration, width: int) -> str:
 
     bar_width = max(2, width - fixed)
     if dur_sec > 0:
-        filled = max(0, min(int((pos_sec / dur_sec) * (bar_width - 1)), bar_width - 1))
+        filled = max(0, min(int(((pos_sec or 0) / dur_sec) * (bar_width - 1)), bar_width - 1))
     else:
         filled = 0
     rem = bar_width - 1 - filled

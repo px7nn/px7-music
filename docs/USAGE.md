@@ -34,7 +34,7 @@ The active results can also be loaded directly into the queue with `load`.
 command [arguments] [--flags]
 ```
 
-> **Interactive Prompt:** Use `↑` / `↓` to browse session history, `Tab` or `→` to accept ghost suggestions/autocomplete commands and `--flags`, and `←` / `→` for inline cursor editing. When a track is active, the prompt displays a live `╭─[title  pos / dur]` status bar and automatically advances through the queue.
+> **Interactive Prompt:** Use `↑` / `↓` to browse session history, `Tab` or `→` to accept ghost suggestions/autocomplete commands and `--flags`, and `←` / `→` for inline cursor editing. When a track is active, the prompt displays a `╭─[title  dur]` status bar (enable `LIVE_PROMPT_STATUS` for live `pos / dur`) and automatically advances through the queue.
 
 ### Search & Play
 
@@ -287,6 +287,7 @@ Tune persistent settings that survive across sessions.
 | `COMPACT_THRESHOLD` | int | Max rows before lists are truncated *(default: 8)* |
 | `LYRICS_CACHE_SIZE` | int | Max songs cached in lyrics memory *(default: 50)* |
 | `THEME_COLOR` | str | Color mapped to `ANSI.GREEN` and used as the primary UI accent *(default: `"green"`)* |
+| `LIVE_PROMPT_STATUS` | bool | Show live ticking `pos / dur` in the prompt bar *(default: `false`; static `dur` avoids scrollback snap-back in Termux/VTE)* |
 
 > **Available `THEME_COLOR` options:** green · blue · cyan · purple · violet · pink · rose · orange · teal · white
 

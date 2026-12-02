@@ -2,6 +2,7 @@ import random
 import shutil
 import threading
 
+import px7_music.config              as config
 import px7_music.core.youtube        as yt
 import px7_music.core.jukebox_mode   as JB
 
@@ -287,7 +288,7 @@ def show_current(_=None):
 
 
 def get_playback_status() -> str:
-    """Return a dimmed '╭─[title  mm:ss / mm:ss]' line (max 48 inner chars), or '' when idle."""
+    """Return a dimmed '╭─[title  ...]' line (max 48 inner chars), or '' when idle."""
     if CURRENT_INDEX == -1 or not QUEUE or not player:
         return ""
     if CURRENT_INDEX >= len(QUEUE):
@@ -299,9 +300,13 @@ def get_playback_status() -> str:
 
     track = QUEUE[CURRENT_INDEX]
     title = track.get("title", "Unknown Title")
-    pos_str = format_duration(player.get_time_pos())
-    dur_str = format_duration(track.get("duration"))
-    time_part = f"{pos_str} / {dur_str}"
+    dur_str = format_duration(track.get("duration")) if track.get("duration") else "--:--"
+
+    if config.LIVE_PROMPT_STATUS:
+        pos_str = format_duration(player.get_time_pos())
+        time_part = f"{pos_str} / {dur_str}"
+    else:
+        time_part = dur_str
 
     cols = shutil.get_terminal_size((80, 24)).columns
     max_inside = min(48, max(20, cols - 6))

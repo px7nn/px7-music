@@ -58,7 +58,8 @@ class PlayerMPV(Player):
         return "Playing"
     
     def get_time_pos(self) -> float | None:
-        return self.player.time_pos
+        pos = self.player.time_pos
+        return pos if pos is not None else self.player.playback_time
     
     def seek(self, seconds: int):
         try:

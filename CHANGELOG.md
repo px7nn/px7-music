@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.2] - 2026-12-02
+
+### Added
+- Added `LIVE_PROMPT_STATUS` config option (`false` by default) to toggle live elapsed time updates in the 2-line prompt, with a scrollback-reset warning when enabled
+
+### Changed
+- Prompt status bar now displays static `╭─[title  dur]` by default to prevent scrollback snap-back in Termux and VTE terminals
+
+### Fixed
+- Fixed elapsed time stuck at `--:--` in prompt and Jukebox by falling back to MPV `playback_time`, formatting `0` as `00:00`, and initializing Jukebox seekbar tracking to `-1`
+
 ## [2.0.1] - 2026-12-02
 
 ### Changed

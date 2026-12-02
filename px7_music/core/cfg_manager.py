@@ -5,11 +5,12 @@ from px7_music.utility import ANSI
 
 
 _TUNABLE = {
-    "DEFAULT_SEARCH_LIMIT"  : (int, "DEFAULT_SEARCH_LIMIT"),
-    "LYRICS_CACHE_SIZE"     : (int, "LYRICS_CACHE_SIZE"),
-    "COMPACT_THRESHOLD"     : (int, "COMPACT_THRESHOLD"),
-    "DEFAULT_QUERY_POSTFIX" : (str, "DEFAULT_QUERY_POSTFIX"),
-    "THEME_COLOR"           : (str, "THEME_COLOR"),
+    "DEFAULT_SEARCH_LIMIT"  : (int,  "DEFAULT_SEARCH_LIMIT"),
+    "LYRICS_CACHE_SIZE"     : (int,  "LYRICS_CACHE_SIZE"),
+    "COMPACT_THRESHOLD"     : (int,  "COMPACT_THRESHOLD"),
+    "DEFAULT_QUERY_POSTFIX" : (str,  "DEFAULT_QUERY_POSTFIX"),
+    "THEME_COLOR"           : (str,  "THEME_COLOR"),
+    "LIVE_PROMPT_STATUS"    : (bool, "LIVE_PROMPT_STATUS"),
 }
 
 _DEFAULTS = {k: getattr(config, k) for k in _TUNABLE}
@@ -71,6 +72,14 @@ def _set_key(key: str, raw: str) -> None:
             value = int(raw)
         elif expected_type is float:
             value = float(raw)
+        elif expected_type is bool:
+            low = raw.lower()
+            if low in ("true", "1", "yes", "on"):
+                value = True
+            elif low in ("false", "0", "no", "off"):
+                value = False
+            else:
+                raise ValueError
         else:
             value = raw.strip("\"'")
     except ValueError:
@@ -94,6 +103,11 @@ def _set_key(key: str, raw: str) -> None:
     overrides[key] = value
     _save_file(overrides)
     print(f"{ANSI.GREEN}{key}{ANSI.RESET}  =  {ANSI.BOLD}{value!r}{ANSI.RESET}  {ANSI.DIM}(saved){ANSI.RESET}")
+    if key == "LIVE_PROMPT_STATUS" and value:
+        print(
+            f"{ANSI.YELLOW}Note: Live prompt updates may reset scrollback position in some terminals "
+            f"(e.g., Termux, GNOME Terminal).{ANSI.RESET}"
+        )
 
 
 def _reset_key(key: str) -> None:
