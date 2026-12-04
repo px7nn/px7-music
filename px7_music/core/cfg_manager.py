@@ -11,6 +11,7 @@ _TUNABLE = {
     "DEFAULT_QUERY_POSTFIX" : (str,  "DEFAULT_QUERY_POSTFIX"),
     "THEME_COLOR"           : (str,  "THEME_COLOR"),
     "LIVE_PROMPT_STATUS"    : (bool, "LIVE_PROMPT_STATUS"),
+    "DISCORD_RPC"           : (bool, "DISCORD_RPC"),
 }
 
 _DEFAULTS = {k: getattr(config, k) for k in _TUNABLE}
@@ -108,6 +109,9 @@ def _set_key(key: str, raw: str) -> None:
             f"{ANSI.YELLOW}Note: Live prompt updates may reset scrollback position in some terminals "
             f"(e.g., Termux, GNOME Terminal).{ANSI.RESET}"
         )
+    elif key == "DISCORD_RPC" and not value:
+        from px7_music.session import discord_rpc
+        discord_rpc.clear()
 
 
 def _reset_key(key: str) -> None:

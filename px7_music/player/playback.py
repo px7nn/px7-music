@@ -7,7 +7,7 @@ import px7_music.core.youtube        as yt
 import px7_music.core.jukebox_mode   as JB
 
 from px7_music.player  import Player
-from px7_music.session import session_tracker
+from px7_music.session import session_tracker, discord_rpc
 from px7_music.utility import (
     ANSI, 
     Preloader, 
@@ -64,6 +64,7 @@ def poll_jukebox():
 
 
 def kill_player():
+    discord_rpc.shutdown()
     if not player:
         return
     session_tracker.on_stop()
@@ -177,6 +178,7 @@ def _play_current(new_index: int):
     _track_ended.clear()
     player.play(stream_url)
     session_tracker.on_play(track)
+    discord_rpc.update_track(track, paused=player.is_paused())
 
     if not _quiet():
         show_current()
@@ -247,6 +249,8 @@ def add_all_to_queue(flag_next: bool = False) -> int:
 def pause(_=None):
     player.pause()
     session_tracker.on_pause()
+    if 0 <= CURRENT_INDEX < len(QUEUE):
+        discord_rpc.update_track(QUEUE[CURRENT_INDEX], paused=True, pos=player.get_time_pos())
     if not _quiet():
         print("Player paused")
 
@@ -254,6 +258,8 @@ def pause(_=None):
 def resume(_=None):
     player.resume()
     session_tracker.on_resume()
+    if 0 <= CURRENT_INDEX < len(QUEUE):
+        discord_rpc.update_track(QUEUE[CURRENT_INDEX], paused=False, pos=player.get_time_pos())
     if not _quiet():
         print("Player resumed")
 

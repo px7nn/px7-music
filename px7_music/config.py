@@ -8,6 +8,7 @@ COMPACT_THRESHOLD     = 8
 THEME_COLOR           = "green"
 LYRICS_CACHE_SIZE     = 50
 LIVE_PROMPT_STATUS    = False
+DISCORD_RPC           = False
 
 THEME_COLOR_MAP = {
     "green"  : "\033[38;2;30;215;96m",

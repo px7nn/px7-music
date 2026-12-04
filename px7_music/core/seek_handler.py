@@ -53,6 +53,11 @@ def seek_handler(args: list[str]) -> None:
 
     try:
         Playback.player.seek(seconds)
+        Playback.discord_rpc.update_track(
+            Playback.QUEUE[Playback.CURRENT_INDEX],
+            paused=Playback.player.is_paused(),
+            pos=seconds,
+        )
         print(f"Seeked to {_fmt_seconds(seconds)}")
     except RuntimeError as e:
         print(f"{ANSI.RED}{e}{ANSI.RESET}")
