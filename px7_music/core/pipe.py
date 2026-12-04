@@ -50,7 +50,7 @@ def _write_to_playlist(results: list[dict], playlist_name: str):
     
     if added:
         parts.append(
-            f"{ANSI.GREEN}♪  Added {added} track{'s' if added != 1 else ''} "
+            f"{ANSI.GREEN}▸ Added {added} track{'s' if added != 1 else ''} "
             f"to '{playlist_name}'{ANSI.RESET}"
         )
     if skipped:

@@ -288,6 +288,7 @@ Tune persistent settings that survive across sessions.
 | `LYRICS_CACHE_SIZE` | int | Max songs cached in lyrics memory *(default: 50)* |
 | `THEME_COLOR` | str | Color mapped to `ANSI.GREEN` and used as the primary UI accent *(default: `"green"`)* |
 | `LIVE_PROMPT_STATUS` | bool | Show live ticking `pos / dur` in the prompt bar *(default: `false`; static `dur` avoids scrollback snap-back in Termux/VTE)* |
+| `DISCORD_RPC` | bool | Enable Discord Rich Presence Listening status *(default: `false`)* |
 
 > **Available `THEME_COLOR` options:** green · blue · cyan · purple · violet · pink · rose · orange · teal · white
 

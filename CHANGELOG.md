@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-05
+
+### Added
+- Zero-dependency Discord Rich Presence (`session/discord_rp.py`) displaying Listening (`type: 2`) activity with track title, artist, and live playback timestamps on Windows and Unix/Linux (including Flatpak & Snap IPC paths)
+- Added `DISCORD_RPC` config option (`false` by default) to opt in to Discord Rich Presence without spawning background threads when disabled
+- Synced Discord Rich Presence across play, pause (clears activity), resume, seek, and exit
+
 ## [2.0.2] - 2026-12-02
 
 ### Added

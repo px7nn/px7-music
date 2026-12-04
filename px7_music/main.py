@@ -90,7 +90,7 @@ def startup() -> int | None:
     spinner.stop()
 
     if connectivity is None:
-        print(f"{ANSI.RED}⚠ Network check failed.{ANSI.RESET}")
+        print(f"{ANSI.RED}! Network check failed.{ANSI.RESET}")
         return None
 
     register_commands()

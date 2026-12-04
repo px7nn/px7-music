@@ -52,7 +52,7 @@ def latency_handler(_: list | None = None) -> None:
     ms: int | None = get_latency()
     spinner.stop()
     if ms is None:
-        print(f"{ANSI.RED}⚠ Network check failed.{ANSI.RESET}")
+        print(f"{ANSI.RED}! Network check failed.{ANSI.RESET}")
     else:
         print(f"Latency: {ms} ms")
 
@@ -161,7 +161,7 @@ def _queue_add_handler(args: list[str]):
     if target == "all":
         count = Playback.add_all_to_queue(flag_next)
         if count:
-            print(f"{ANSI.GREEN}♪  Added {count} track{'s' if count != 1 else ''} {where}{ANSI.RESET}")
+            print(f"{ANSI.GREEN}▸ Added {count} track{'s' if count != 1 else ''} {where}{ANSI.RESET}")
         return
 
     try:
@@ -172,7 +172,7 @@ def _queue_add_handler(args: list[str]):
 
     track = Playback.add_to_queue(idx, flag_next)
     if track:
-        print(f"{ANSI.GREEN}♪  Added {where}:{ANSI.RESET} {fmt_track(track)}")
+        print(f"{ANSI.GREEN}▸ Added {where}:{ANSI.RESET} {fmt_track(track)}")
 
 
 # ----------------------------------------------------------------------------- #
@@ -202,7 +202,7 @@ def fav_handler(args):
             track = Playback.QUEUE[Playback.CURRENT_INDEX]
             try:
                 favorites.add_favorite(track)
-                print(f"{ANSI.GREEN}♥  Added to favorites:{ANSI.RESET} {fmt_track(track)}")
+                print(f"{ANSI.GREEN}▸ Added to favorites:{ANSI.RESET} {fmt_track(track)}")
             except FavoriteError as e:
                 print(f"{ANSI.DIM}{e}{ANSI.RESET}")
             return
@@ -228,7 +228,7 @@ def fav_handler(args):
 
             parts = []
             if added:
-                parts.append(f"{ANSI.GREEN}♥  Added {added} track{'s' if added != 1 else ''}{ANSI.RESET}")
+                parts.append(f"{ANSI.GREEN}▸ Added {added} track{'s' if added != 1 else ''}{ANSI.RESET}")
             if skipped:
                 parts.append(f"{ANSI.DIM}{skipped} already in favorites{ANSI.RESET}")
 
@@ -257,7 +257,7 @@ def fav_handler(args):
         try:
             favorites.add_favorite(track)
             print(
-                f"{ANSI.GREEN}♥  Added to favorites (queue #{idx + 1}):{ANSI.RESET} "
+                f"{ANSI.GREEN}▸ Added to favorites (queue #{idx + 1}):{ANSI.RESET} "
                 f"{fmt_track(track)}"
             )
         except FavoriteError as e:
@@ -472,7 +472,7 @@ def pl_handler(args: list[str]):
             track = Playback.QUEUE[Playback.CURRENT_INDEX]
             try:
                 playlists.add_track(name, track)
-                print(f"{ANSI.GREEN}♪  Added to '{name}':{ANSI.RESET} {fmt_track(track)}")
+                print(f"{ANSI.GREEN}▸ Added to '{name}':{ANSI.RESET} {fmt_track(track)}")
             except PlaylistError as e:
                 print(f"{ANSI.DIM}{e}{ANSI.RESET}")
             return
@@ -489,7 +489,7 @@ def pl_handler(args: list[str]):
                 except PlaylistError:
                     skipped += 1
             parts = []
-            if added:   parts.append(f"{ANSI.GREEN}♪  Added {added} track{'s' if added != 1 else ''} to '{name}'{ANSI.RESET}")
+            if added:   parts.append(f"{ANSI.GREEN}▸ Added {added} track{'s' if added != 1 else ''} to '{name}'{ANSI.RESET}")
             if skipped: parts.append(f"{ANSI.DIM}{skipped} already present{ANSI.RESET}")
             print("  ".join(parts) if parts else "No tracks added.")
             return
@@ -509,7 +509,7 @@ def pl_handler(args: list[str]):
         track = Playback.QUEUE[idx]
         try:
             playlists.add_track(name, track)
-            print(f"{ANSI.GREEN}♪  Added to '{name}' (queue #{idx + 1}):{ANSI.RESET} {fmt_track(track)}")
+            print(f"{ANSI.GREEN}▸ Added to '{name}' (queue #{idx + 1}):{ANSI.RESET} {fmt_track(track)}")
         except PlaylistError as e:
             print(f"{ANSI.DIM}{e}{ANSI.RESET}")
         return

@@ -49,6 +49,7 @@ px7 ▸ play 2
 - Cross-platform interactive prompt with command history, ghost suggestions, Tab completion, and live playback status
 - Borderless jukebox mode with playhead seekbar and synchronized lyrics
 - [Rank-themed](./docs/USAGE.md#listening-ranks) `stats` dashboard with 5-row hero hours, contribution heatmap, streaks, and session recaps
+- Optional zero-dependency Discord Rich Presence (`config DISCORD_RPC true`)
 - MPV and VLC backend support
 
 ## Requirements
@@ -149,6 +150,7 @@ px7_music/
 │   ├── player.py           # MPV and VLC backend implementations
 │   └── playback.py         # queue state, playback control, jukebox events
 ├── session/
+│   ├── discord_rp.py       # zero-dependency Discord Rich Presence IPC client
 │   ├── prompt.py           # cross-platform interactive prompt, history & autocomplete
 │   └── tracker.py          # session tracker, stats persistence & streak calculation
 └── utility/
