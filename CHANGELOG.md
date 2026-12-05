@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 2026-12-05
+
+### Changed
+- Reused persistent, thread-safe `YoutubeDL` instances across `search()`, `get_stream_url()`, and `fetch_playlist()` instead of creating a new instance per call
+- Capped MPV `demuxer_max_bytes` at `16MiB` in `PlayerMPV` to reduce streaming RAM footprint
+
+
 ## [2.1.0] - 2026-12-05
 
 ### Added

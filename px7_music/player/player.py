@@ -6,10 +6,11 @@ class PlayerMPV(Player):
         import os
 
         kwargs = {
-            "video":         False, 
-            "log_handler":   None, 
-            "loglevel":      "error", 
-            "audio_display": "no",
+            "video"             : False, 
+            "log_handler"       : None, 
+            "loglevel"          : "error", 
+            "audio_display"     : "no",
+            "demuxer_max_bytes" : "16MiB"
         }
         if "WSL_DISTRO_NAME" in os.environ or "WSL_INTEROP"  in os.environ: 
             kwargs["ao"] = "pulse"

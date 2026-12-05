@@ -106,7 +106,7 @@ pip install python-vlc
 | Ubuntu/Debian | `sudo apt install mpv` | `sudo apt install vlc` |
 | Arch | `sudo pacman -S mpv` | `sudo pacman -S vlc` |
 
-> **MPV is recommended**. Ensure the player binary and `libmpv` shared library (e.g., `mpv-1.dll`/`mpv-2.dll` on Windows or `libmpv.so` on Linux) are in your system PATH.
+> **MPV is recommended**. Ensure the player binary and `libmpv` shared library (e.g., `mpv-1.dll`/`mpv-2.dll` on Windows or `libmpv.so` on Linux) are in your system PATH. For low-memory setups, **VLC** uses ~80 MB less RAM (~132 MB vs ~211 MB).
 
 ## Known Limitations
 

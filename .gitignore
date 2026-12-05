@@ -11,3 +11,5 @@ pip-wheel-metadata/
 *.spec
 
 PRIV/
+benchmark/
+venv/

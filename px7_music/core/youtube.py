@@ -1,3 +1,4 @@
+import atexit, threading
 from yt_dlp import YoutubeDL
 
 from px7_music import config
@@ -5,13 +6,31 @@ from px7_music.utility import clean_title
 
 _ERROR = -1
 
+_lock = threading.Lock()
+_ydls: dict[str, YoutubeDL] = {}
+
+def _get_ydl(key: str, opts: dict):
+    if key not in _ydls:
+        _ydls[key] = YoutubeDL(opts)
+    return _ydls[key]
+
+@atexit.register
+def _close_ydls():
+    for ydl in _ydls.values():
+        try:
+            ydl.close()
+        except Exception:
+            ...
+    _ydls.clear()
+
 def search(query: str, limit: int) -> list[dict] | None | int:
     """
     Search YouTube and return up to *limit* track dicts.
     Returns None on no results, -1 on error.
     """
     try:
-        with YoutubeDL(config.YTDLP_SEARCH_OPTS) as ydl:
+        with _lock:
+            ydl = _get_ydl("search", config.YTDLP_SEARCH_OPTS)
             info: dict = ydl.extract_info(f"ytsearch{limit}:{query}", download=False)
 
             entries: list | None = info.get("entries")
@@ -34,7 +53,8 @@ def search(query: str, limit: int) -> list[dict] | None | int:
 def get_stream_url(url: str) -> str | None:
     """Return a direct audio stream URL, or None on failure."""
     try:
-        with YoutubeDL(config.YTDLP_STREAM_OPTS) as ydl:
+        with _lock:
+            ydl = _get_ydl("stream", config.YTDLP_STREAM_OPTS)
             info: dict = ydl.extract_info(url, download=False)
             return info.get("url")
     except Exception:
@@ -48,7 +68,8 @@ def fetch_playlist(url: str) -> list[dict] | None | int:
     Skips private/deleted entries silently.
     """
     try:
-        with YoutubeDL(config.YTDLP_PLAYLIST_OPTS) as ydl:
+        with _lock:
+            ydl = _get_ydl("playlist", config.YTDLP_PLAYLIST_OPTS)
             info: dict | None = ydl.extract_info(url, download=False)
 
             entries: list | None = info.get("entries") if info else None
