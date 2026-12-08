@@ -1,12 +1,9 @@
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/392ef3a2-86e0-4150-92e1-abecef2d8739" width="160px" alt="PX7 Music"/>
+  <img src="https://github.com/user-attachments/assets/9d57dac5-0d87-477a-8833-0d044f2054c1" width="460" alt="px7-music"/>
 </p>
 
-<h1 align="center">PX7 Music</h1>
-
 <p align="center">
-  <b>A fast terminal music player that streams YouTube audio through MPV or VLC.</b><br/>
-  <i>Search, queue, favorite, and organize music without leaving your terminal. No downloads. No browser tabs. No ads.</i>
+  <i>Search, queue, and stream YouTube audio via MPV or VLC. No downloads, no browser tabs, no ads.</i>
 </p>
 
 <p align="center">
@@ -39,32 +36,26 @@ px7 ▸ play 2
 
 ---
 
-<!-- TODO: add a new preview -->
-
 ## Features
 
-- Stream audio directly from YouTube — no downloads, no accounts
-- Persistent favorites and playlists saved across sessions
-- Queue management with auto-radio, shuffle support, and automatic background track advance
-- Cross-platform interactive prompt with command history, ghost suggestions, Tab completion, and live playback status
+- Persistent favorites and playlists saved locally in `~/.px7/`
+- Auto-radio queue (`RD` mix) built in the background on search playback, with shuffle and auto-advance
+- Cross-platform interactive prompt with history, ghost suggestions, `Tab` completion, and live playback bar
 - Borderless jukebox mode with playhead seekbar and synchronized lyrics
-- [Rank-themed](./docs/USAGE.md#listening-ranks) `stats` dashboard with 5-row hero hours, contribution heatmap, streaks, and session recaps
+- [Rank-themed](./docs/USAGE.md#listening-ranks) `stats` dashboard with contribution heatmap, streaks, and session recaps
 - Optional zero-dependency Discord Rich Presence (`config DISCORD_RPC true`)
-- MPV and VLC backend support
-
-## Requirements
-
-**Python 3.10+** &nbsp; *•* &nbsp; **MPV** (recommended) or **VLC**
 
 ## Installation
 
+*Requires Python 3.10+ and MPV or VLC.*
+
 ```shell
 pip install px7-music
-px7-music           # Launch normally (auto-detects player)
+px7-music           # Auto-detect player
 
 px7-music --mpv     # Force MPV
 px7-music --vlc     # Force VLC
-px7-music -v        # Show version and exit (or --version)
+px7-music -v        # Show version
 ```
 
 > Player not found? See [Player Not Found](#player-not-found).
@@ -73,40 +64,33 @@ px7-music -v        # Show version and exit (or --version)
 
 ```shell
 px7 ▸ /s <song/artist>            # Search YouTube (Tab to autocomplete)
-px7 ▸ play 2                      # Play the #2 result
+px7 ▸ play 2                      # Play #2 and build radio queue in background
 
 ╭─[No Surprises  01:24 / 03:45]
 ╰─► fav add                       # Add current track to favorites
-╰─► /s radiohead -> My_Playlist   # Save results to a playlist
+╰─► /s radiohead -> My_Playlist   # Pipe results into a playlist
 ╰─► /j                            # Enter jukebox mode (/l for lyrics tab)
-╰─► stats                         # View rank-themed listening stats
+╰─► stats                         # View listening stats & heatmap
 ```
 
-## Usage
-
-To keep the main page clean, detailed command documentation has been moved to [docs/USAGE.md](./docs/USAGE.md).
+See [docs/USAGE.md](./docs/USAGE.md) for the full command and config reference.
 
 ## Player Not Found
 
-PX7 requires MPV or VLC installed on your system, plus their Python bindings.
-
-**Install the Python bindings:**
+Install the Python bindings and system player manually if needed:
 
 ```shell
-pip install python-mpv
-pip install python-vlc
+pip install python-mpv   # or: pip install python-vlc
 ```
 
-**Install the player:**
-
-| OS | MPV | VLC |
-|----|-----|-----|
+| OS | MPV *(recommended)* | VLC *(~80 MB less RAM)* |
+|----|---------------------|-------------------------|
 | Windows | `winget install mpv` | `winget install VideoLAN.VLC` |
 | macOS | `brew install mpv` | `brew install --cask vlc` |
 | Ubuntu/Debian | `sudo apt install mpv` | `sudo apt install vlc` |
 | Arch | `sudo pacman -S mpv` | `sudo pacman -S vlc` |
 
-> **MPV is recommended**. Ensure the player binary and `libmpv` shared library (e.g., `mpv-1.dll`/`mpv-2.dll` on Windows or `libmpv.so` on Linux) are in your system PATH. For low-memory setups, **VLC** uses ~80 MB less RAM (~132 MB vs ~211 MB).
+> Ensure the player binary and `libmpv` shared library (`mpv-1.dll`/`mpv-2.dll` on Windows, `libmpv.so` on Linux) are on your system `PATH`.
 
 ## Known Limitations
 
@@ -117,11 +101,10 @@ pip install python-vlc
 <details>
 <summary><b>How It Works</b></summary>
 
-1. `search` queries YouTube via `yt-dlp` in metadata-only mode — fast, no download
-2. Results are stored as the active result list; `play <index>` loads them into the queue and starts streaming
-3. `play` fetches the direct audio stream URL and pipes it to MPV or VLC
-4. Jukebox mode uses a thread-safe event loop to advance tracks without blocking input
-5. Favorites and playlists are saved to `~/.px7/` and persist between sessions
+1. `search` queries YouTube via `yt-dlp` in metadata-only mode (`extract_flat`)
+2. `play <index>` resolves the direct audio stream URL, pipes it to MPV or VLC, and builds an `RD` radio queue in the background when playing from search (`AUTO_RADIO`)
+3. Jukebox mode uses a thread-safe event loop to advance tracks without blocking input
+4. Favorites, playlists, config, and stats are persisted in `~/.px7/`
 
 </details>
 
@@ -141,7 +124,7 @@ px7_music/
 │   ├── latency.py          # network latency check
 │   ├── cfg_manager.py      # config persistence and tunable settings
 │   ├── seek_handler.py     # seek command parsing and dispatch
-│   └── youtube.py          # yt-dlp search and stream URL extraction
+│   └── youtube.py          # yt-dlp search, radio & stream URL extraction
 ├── library/
 │   ├── favorites.py        # favorites persistence (load, save, add, remove)
 │   └── playlists.py        # playlists persistence (create, delete, rename, add, remove)
@@ -168,8 +151,6 @@ px7_music/
 | `yt-dlp` | YouTube search and stream extraction |
 | `python-mpv` | MPV player bindings *(optional)* |
 | `python-vlc` | VLC player bindings *(optional)* |
-
-> At least one of `python-mpv` or `python-vlc` must be installed, with its corresponding player binary present on the system.
 
 </details>
 
