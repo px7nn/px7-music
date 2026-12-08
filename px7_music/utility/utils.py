@@ -530,6 +530,7 @@ def autoplay_dashboard(
     show_lyrics:  bool                         = False,
     lyrics_lines: list[tuple[str, str]] | None = None,
     lyrics_type:  str | None                   = None,
+    queue_loading: bool                        = False,
 ) -> tuple[int | None, int | None]:
     term_cols, term_rows = shutil.get_terminal_size((90, 30))
     width, pad_left = _jukebox_dims(term_cols)
@@ -677,7 +678,14 @@ def autoplay_dashboard(
             emit(_format_lyric_line(style_type, text, width))
     else:
         lyrics_row = None
-        if not queue:
+        if queue_loading:
+            half = 2
+            for _ in range(half):
+                emit()
+            emit(center(f"{ANSI.DIM}Building radio queue...{ANSI.RESET}"))
+            for _ in range(5 - half - 1):
+                emit()
+        elif not queue:
             half = 2
             for _ in range(half):
                 emit()

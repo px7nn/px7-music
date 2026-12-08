@@ -143,6 +143,7 @@ def get_help_text(_=None) -> None:
         + example("queue add 3", "queue add all --next")
         + f"\n"
         + cmd("current", "now", "", "Show info for the currently playing track")
+        + cmd("radio",   "",    "", "Build a radio queue in the background from the current track")
         + cmd("shuffle", "",    "", "Shuffle the queue, keeping the current track at position 1")
         + cmd("load",    "",    "", "Replace the queue with the last result list, stop playback")
 
@@ -228,6 +229,7 @@ def get_help_text(_=None) -> None:
         + f"      {C}THEME_COLOR{R}            {D}str   — accent color (green · blue · cyan · purple · violet · pink · rose · orange · teal · white){R}\n"
         + f"      {C}LIVE_PROMPT_STATUS{R}     {D}bool  — live ticking pos/dur in prompt (default: false){R}\n"
         + f"      {C}DISCORD_RPC{R}            {D}bool  — enable Discord Rich Presence (default: false){R}\n"
+        + f"      {C}AUTO_RADIO{R}             {D}bool  — build radio queue in background when playing from search (default: true){R}\n"
         + example(
             "config DEFAULT_SEARCH_LIMIT 10",
             "config THEME_COLOR violet",

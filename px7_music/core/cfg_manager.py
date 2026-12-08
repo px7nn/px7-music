@@ -12,6 +12,7 @@ _TUNABLE = {
     "THEME_COLOR"           : (str,  "THEME_COLOR"),
     "LIVE_PROMPT_STATUS"    : (bool, "LIVE_PROMPT_STATUS"),
     "DISCORD_RPC"           : (bool, "DISCORD_RPC"),
+    "AUTO_RADIO"            : (bool, "AUTO_RADIO"),
 }
 
 _DEFAULTS = {k: getattr(config, k) for k in _TUNABLE}

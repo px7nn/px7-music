@@ -47,6 +47,7 @@ def register_commands():
     cmd_parser.register("resume",   Playback.resume)        # resume track
     cmd_parser.register("pause",    Playback.pause)         # pause track
     cmd_parser.register("load",     Playback.load)          # loads last searched result into queue
+    cmd_parser.register("radio",    Handler.radio_handler)  # build radio queue for current track
     cmd_parser.register("shuffle",  Playback.shuffle_queue) # shuffles the queue respecting the current playing track
 
     cmd_parser.register("config",   config_handler)

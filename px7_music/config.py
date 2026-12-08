@@ -9,6 +9,7 @@ THEME_COLOR           = "green"
 LYRICS_CACHE_SIZE     = 50
 LIVE_PROMPT_STATUS    = False
 DISCORD_RPC           = False
+AUTO_RADIO            = True
 
 THEME_COLOR_MAP = {
     "green"  : "\033[38;2;30;215;96m",
@@ -53,6 +54,11 @@ YTDLP_PLAYLIST_OPTS = {
     **YTDLP_BASE_OPTS,
     "extract_flat": True,
     "noplaylist":   False,
+}
+
+YTDLP_RADIO_OPTS = {
+    **YTDLP_PLAYLIST_OPTS,
+    "playlistend": 25,
 }
 
 FAV_FILE   = Path.home() / ".px7" / ".px7_favorites.json"

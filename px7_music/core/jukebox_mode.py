@@ -231,6 +231,7 @@ def run_jukebox_mode():
     last_size           = shutil.get_terminal_size()
     last_lyric_idx      = None
     last_lyrics_track   = None
+    last_queue_loading  = None
 
     current_lyrics_data = None
     parsed_lrc          = []
@@ -308,10 +309,11 @@ def run_jukebox_mode():
 
             needs_redraw  = (
                 FORCE_REFRESH
-                or current       != last_index
-                or current_state != last_state
-                or current_vol   != last_vol
-                or current_size  != last_size
+                or current                != last_index
+                or current_state          != last_state
+                or current_vol            != last_vol
+                or current_size           != last_size
+                or Playback.QUEUE_LOADING != last_queue_loading
             )
             
             if needs_redraw:
@@ -342,14 +344,16 @@ def run_jukebox_mode():
                     show_lyrics=SHOW_LYRICS,
                     lyrics_lines=lyrics_lines,
                     lyrics_type=lyrics_type,
+                    queue_loading=Playback.QUEUE_LOADING,
                 )
 
-                last_index        = current
-                last_vol          = current_vol
-                last_state        = current_state
-                last_size         = current_size
-                last_lyric_idx    = active_lyric_idx
-                _last_seekbar_pos = int(time_pos) if time_pos is not None else -1
+                last_index         = current
+                last_vol           = current_vol
+                last_state         = current_state
+                last_size          = current_size
+                last_lyric_idx     = active_lyric_idx
+                last_queue_loading = Playback.QUEUE_LOADING
+                _last_seekbar_pos  = int(time_pos) if time_pos is not None else -1
             
             else:
                 if not no_track:

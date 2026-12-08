@@ -36,11 +36,15 @@ def _quiet() -> bool:
 
 # -- Queue state ---------------------------------------------------------------
 
-CURRENT_INDEX = -1
-LAST_RESULTS  = []   # last displayed list (search / favs / queue)
-QUEUE         = []   # active playback queue
+CURRENT_INDEX        = -1
+LAST_RESULTS         = []   # last displayed list (search / favs / queue)
+QUEUE                = []   # active playback queue
+QUEUE_LOADING        = False
+_RESULTS_FROM_SEARCH = False
 
 _track_ended  = threading.Event()
+_queue_lock   = threading.Lock()
+_radio_gen    = 0
 
 
 # ----------------------------------------------------------------------------- #
@@ -82,6 +86,7 @@ def kill_player():
 # ----------------------------------------------------------------------------- #
 
 def search(query: str, limit: int) -> list[dict] | None:
+    global _RESULTS_FROM_SEARCH
     spinner.start("Searching ... ")
     results = yt.search(query, limit)
     spinner.stop()
@@ -93,6 +98,7 @@ def search(query: str, limit: int) -> list[dict] | None:
         print(f"{ANSI.RED}Search failed or timed out.{ANSI.RESET}")
         return
 
+    _RESULTS_FROM_SEARCH = True
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(results)
     print_results(results)
@@ -100,6 +106,7 @@ def search(query: str, limit: int) -> list[dict] | None:
 
 
 def search_playlist(url: str) -> list[dict] | None:
+    global _RESULTS_FROM_SEARCH
     spinner.start("Fetching playlist ... ")
     results = yt.fetch_playlist(url)
     spinner.stop()
@@ -111,6 +118,7 @@ def search_playlist(url: str) -> list[dict] | None:
         print(f"{ANSI.RED}Failed to fetch playlist. Check the URL or your connection.{ANSI.RESET}")
         return
     
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(results)
     print_playlist_results(results)
@@ -122,30 +130,89 @@ def search_playlist(url: str) -> list[dict] | None:
 # ----------------------------------------------------------------------------- #
 
 def load(_=None):
-    global QUEUE, CURRENT_INDEX
+    global QUEUE, CURRENT_INDEX, QUEUE_LOADING, _radio_gen
     if not LAST_RESULTS:
         print("No results to load.")
         return
-    QUEUE = list(LAST_RESULTS)
-    CURRENT_INDEX = -1
+    with _queue_lock:
+        _radio_gen += 1
+        QUEUE_LOADING = False
+        QUEUE = list(LAST_RESULTS)
+        CURRENT_INDEX = -1
     _track_ended.clear()
     player.stop()
     print("Queue Loaded.")
 
 
+def start_radio(track: dict | None = None, announce: bool = True):
+    """Fetch a YouTube Mix (RD) in the background and replace QUEUE without duplicating current track."""
+    global QUEUE_LOADING, _radio_gen
+    if track is None:
+        if CURRENT_INDEX == -1 or not QUEUE or CURRENT_INDEX >= len(QUEUE):
+            if not _quiet():
+                print("No track is currently playing.")
+            return
+        track = QUEUE[CURRENT_INDEX]
+
+    seed_url = track.get("video_url")
+    if not seed_url:
+        return
+
+    with _queue_lock:
+        _radio_gen += 1
+        gen = _radio_gen
+        QUEUE_LOADING = True
+
+    if announce and not _quiet():
+        print(f"  {ANSI.DIM}Building radio queue in the background...{ANSI.RESET}\n")
+
+    def _worker():
+        global QUEUE, CURRENT_INDEX, QUEUE_LOADING
+        results = yt.fetch_radio(seed_url)
+        with _queue_lock:
+            if gen != _radio_gen:
+                return
+            QUEUE_LOADING = False
+            if not isinstance(results, list) or not results:
+                return
+            seen = {seed_url}
+            next_tracks = []
+            for item in results:
+                url = item.get("video_url")
+                if url and url not in seen:
+                    seen.add(url)
+                    next_tracks.append(item)
+            if not next_tracks:
+                return
+            cur = (
+                QUEUE[CURRENT_INDEX]
+                if 0 <= CURRENT_INDEX < len(QUEUE) and QUEUE[CURRENT_INDEX].get("video_url") == seed_url
+                else track
+            )
+            QUEUE = [cur] + next_tracks
+            CURRENT_INDEX = 0
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
 def play(idx: int):
-    global QUEUE
+    global QUEUE, QUEUE_LOADING, _radio_gen
     if not LAST_RESULTS:
         print("Empty results.")
         return
     if idx < 1 or idx > len(LAST_RESULTS):
         print("Index out of range.")
         return
-    QUEUE = list(LAST_RESULTS)
-    _play_current(idx - 1)
+    from_search = _RESULTS_FROM_SEARCH
+    with _queue_lock:
+        _radio_gen += 1
+        QUEUE_LOADING = False
+        QUEUE = list(LAST_RESULTS)
+    if _play_current(idx - 1) and from_search and config.AUTO_RADIO:
+        start_radio(QUEUE[CURRENT_INDEX], announce=True)
 
 
-def _play_current(new_index: int):
+def _play_current(new_index: int) -> bool:
     global CURRENT_INDEX
 
     indices_to_try = (range(new_index, len(QUEUE)) if _quiet() else [new_index])
@@ -169,9 +236,9 @@ def _play_current(new_index: int):
                 f"{ANSI.RED}Failed to get stream URL.{ANSI.RESET}\n"
                 f"{ANSI.DIM}Use a VPN / different network if YouTube is geo-blocking or rate-limiting{ANSI.RESET}"
             )
-            return
+            return False
     else:
-        return
+        return False
 
     CURRENT_INDEX = idx
     player.stop()
@@ -182,6 +249,7 @@ def _play_current(new_index: int):
 
     if not _quiet():
         show_current()
+    return True
 
 
 def play_prev(_=None):
@@ -323,23 +391,34 @@ def get_playback_status() -> str:
 
 
 def show_queue(no_compact: bool = False) -> list[dict] | None:
+    global _RESULTS_FROM_SEARCH
     if not QUEUE:
-        print("Queue is empty.")
+        if QUEUE_LOADING:
+            print(f"  {ANSI.DIM}Building radio queue in the background...{ANSI.RESET}")
+        else:
+            print("Queue is empty.")
         return
 
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(QUEUE)
     print_queue(QUEUE, CURRENT_INDEX, no_compact)
+    if QUEUE_LOADING:
+        print(f"  {ANSI.DIM}Building radio queue in the background...{ANSI.RESET}\n")
     return list(QUEUE)
 
 
 def shuffle_queue(_=None):
-    global QUEUE, CURRENT_INDEX
+    global QUEUE, CURRENT_INDEX, _RESULTS_FROM_SEARCH, _radio_gen, QUEUE_LOADING
 
     if not QUEUE:
         print("Queue is empty.")
         return
     
+    with _queue_lock:
+        _radio_gen += 1
+        QUEUE_LOADING = False
+
     if CURRENT_INDEX == -1:
         random.shuffle(QUEUE)
         show_queue()
@@ -351,6 +430,7 @@ def shuffle_queue(_=None):
     random.shuffle(remaining)
 
     QUEUE = [current] + remaining
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(QUEUE)
     CURRENT_INDEX = 0 
@@ -362,15 +442,21 @@ def shuffle_queue(_=None):
 # ----------------------------------------------------------------------------- #
 
 def list_playlist(name: str, tracks: list[dict], compact: bool = True):
+    global _RESULTS_FROM_SEARCH
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(tracks)
     print_playlist(name, tracks, compact)
 
 def load_playlist(name: str, tracks: list[dict]):
-    global QUEUE, CURRENT_INDEX
+    global QUEUE, CURRENT_INDEX, _RESULTS_FROM_SEARCH, _radio_gen, QUEUE_LOADING
 
-    QUEUE = list(tracks)
-    CURRENT_INDEX = -1
+    with _queue_lock:
+        _radio_gen += 1
+        QUEUE_LOADING = False
+        QUEUE = list(tracks)
+        CURRENT_INDEX = -1
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(tracks)
 
@@ -381,6 +467,8 @@ def load_playlist(name: str, tracks: list[dict]):
 
 
 def list_favs(favs: list[dict], compact: bool = True):
+    global _RESULTS_FROM_SEARCH
+    _RESULTS_FROM_SEARCH = False
     LAST_RESULTS.clear()
     LAST_RESULTS.extend(favs)
     print_favs(favs, compact)

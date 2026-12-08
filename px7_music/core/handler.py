@@ -101,6 +101,10 @@ def play_handler(args: list[str]):
         Playback.play(int(idx_str))
     except ValueError:
         print("Invalid index")
+
+
+def radio_handler(_=None):
+    Playback.start_radio()
     
 
 def volume_handler(args: list[str]):

@@ -61,15 +61,10 @@ def get_stream_url(url: str) -> str | None:
         return None
     
 
-def fetch_playlist(url: str) -> list[dict] | None | int:
-    """
-    Fetch all tracks from a YouTube playlist URL.
-    Returns None on empty/no entries, -1 on error.
-    Skips private/deleted entries silently.
-    """
+def _extract_playlist(url: str, key: str, opts: dict) -> list[dict] | None | int:
     try:
         with _lock:
-            ydl = _get_ydl("playlist", config.YTDLP_PLAYLIST_OPTS)
+            ydl = _get_ydl(key, opts)
             info: dict | None = ydl.extract_info(url, download=False)
 
             entries: list | None = info.get("entries") if info else None
@@ -90,3 +85,26 @@ def fetch_playlist(url: str) -> list[dict] | None | int:
             return results if results else None
     except Exception:
         return _ERROR
+
+
+def fetch_playlist(url: str) -> list[dict] | None | int:
+    """
+    Fetch all tracks from a YouTube playlist URL.
+    Returns None on empty/no entries, -1 on error.
+    Skips private/deleted entries silently.
+    """
+    return _extract_playlist(url, "playlist", config.YTDLP_PLAYLIST_OPTS)
+
+
+def fetch_radio(v_url: str) -> list[dict] | None | int:
+    """
+    Fetch YouTube Mix (RD) tracks for a video URL.
+    Returns None if unavailable/empty, -1 on error.
+    """
+    if "v=" not in v_url:
+        return None
+    v_id = v_url.split("v=", 1)[1].split("&", 1)[0]
+    if not v_id:
+        return None
+    plist_url = f"https://youtube.com/watch?v={v_id}&list=RD{v_id}"
+    return _extract_playlist(plist_url, "radio", config.YTDLP_RADIO_OPTS)
