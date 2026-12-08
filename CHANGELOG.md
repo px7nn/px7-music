@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.0] - 2026-12-08
+
+### Added
+- Background YouTube Mix (`RD<video_id>`) radio queue builder (`youtube.fetch_radio`, bounded to 25 tracks via `YTDLP_RADIO_OPTS`)
+- `AUTO_RADIO` config option (`true` by default) to automatically build a radio queue in the background when playing a track from search results, falling back to the search list on failure
+- `radio` command to build a radio queue from the currently playing track
+- `QUEUE_LOADING` status display in `queue` and Jukebox mode while the radio queue is building
+
+
 ## [2.1.1] - 2026-12-05
 
 ### Changed

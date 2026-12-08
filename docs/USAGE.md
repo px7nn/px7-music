@@ -92,6 +92,7 @@ command [arguments] [--flags]
 | `queue add all` | Add all active results to the queue |
 | `current` / `now` | Show info about the currently playing track |
 | `load` | Replace the queue with the active results and reset playback |
+| `radio` | Build a radio queue in the background from the currently playing track |
 | `shuffle` | Shuffle the queue — current track stays at position 1 |
 
 **Queue flags:**
@@ -289,6 +290,7 @@ Tune persistent settings that survive across sessions.
 | `THEME_COLOR` | str | Color mapped to `ANSI.GREEN` and used as the primary UI accent *(default: `"green"`)* |
 | `LIVE_PROMPT_STATUS` | bool | Show live ticking `pos / dur` in the prompt bar *(default: `false`; static `dur` avoids scrollback snap-back in Termux/VTE)* |
 | `DISCORD_RPC` | bool | Enable Discord Rich Presence Listening status *(default: `false`)* |
+| `AUTO_RADIO` | bool | Build a radio queue in the background when playing from search results *(default: `true`)* |
 
 > **Available `THEME_COLOR` options:** green · blue · cyan · purple · violet · pink · rose · orange · teal · white
 

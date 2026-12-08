@@ -45,7 +45,7 @@ px7 ▸ play 2
 
 - Stream audio directly from YouTube — no downloads, no accounts
 - Persistent favorites and playlists saved across sessions
-- Queue management with shuffle support and automatic background track advance
+- Queue management with auto-radio, shuffle support, and automatic background track advance
 - Cross-platform interactive prompt with command history, ghost suggestions, Tab completion, and live playback status
 - Borderless jukebox mode with playhead seekbar and synchronized lyrics
 - [Rank-themed](./docs/USAGE.md#listening-ranks) `stats` dashboard with 5-row hero hours, contribution heatmap, streaks, and session recaps
