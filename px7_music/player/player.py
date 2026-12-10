@@ -21,7 +21,7 @@ class PlayerMPV(Player):
 
         @self.player.event_callback(mpv.MpvEventID.END_FILE)
         def on_end(event):
-            if event.data.reason == 0 and self._end_callback:
+            if event.data.reason in (0, 4) and self._end_callback:
                 self._end_callback()
 
         self._on_end_handler = on_end
@@ -30,6 +30,7 @@ class PlayerMPV(Player):
         self._end_callback = callback
 
     def play(self, url: str):
+        self.resume()
         self.player.play(url)
 
     def pause(self):
@@ -54,7 +55,7 @@ class PlayerMPV(Player):
             return "Paused"
         if self.player.eof_reached:
             return "Ended"
-        if self.player.core_idle:
+        if self.player.idle_active:
             return "Idle"
         return "Playing"
     

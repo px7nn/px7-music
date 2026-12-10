@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - Updated pyproject.toml` to PEP 639 license metadata (`license = "MIT"`, `license-files = ["LICENSE"]`), removed deprecated license table/classifier, and updated Python/OS/topic classifiers
 
 ### Fixed
+- Clear paused state on play and handle stream errors
 - Preserve active queue and track when `get_stream_url` fails
 
 ## [2.3.0] - 2026-12-10
