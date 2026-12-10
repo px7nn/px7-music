@@ -58,6 +58,7 @@ def init_player(backend: str, backend_player: Player):
 
 
 def _on_track_end():
+    session_tracker.on_stop()
     _track_ended.set()
 
 
@@ -141,6 +142,7 @@ def load(_=None):
         CURRENT_INDEX = -1
     _track_ended.clear()
     player.stop()
+    session_tracker.on_stop()
     print("Queue Loaded.")
 
 
@@ -462,6 +464,7 @@ def load_playlist(name: str, tracks: list[dict]):
 
     _track_ended.clear()
     player.stop()
+    session_tracker.on_stop()
 
     print(f"{ANSI.GREEN}Loaded playlist '{name}' into queue ({len(tracks)} track{'s' if len(tracks) != 1 else ''}).{ANSI.RESET}")
 

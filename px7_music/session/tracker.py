@@ -2,6 +2,7 @@ import datetime
 import json
 import shutil
 import sys
+import threading
 import time
 
 import px7_music.config  as config
@@ -106,6 +107,7 @@ def calculate_streaks(history: dict, today: datetime.date | None = None) -> dict
 
 class SessionTracker:
     def __init__(self):
+        self._lock              = threading.Lock()
         self.session_start      = time.time()
         self.last_state_change  = time.time()
         self.total_play_seconds = 0.0
@@ -115,45 +117,47 @@ class SessionTracker:
         self.artists_played: dict[str, int] = {}
         self._last_summary:  dict | None    = None
 
-    def on_play(self, track: dict) -> None:
-        """Called when playback starts or switches to a new track."""
-        now = time.time()
+    def _pause_locked(self, now: float) -> None:
         if self.is_playing:
             self.total_play_seconds += max(0.0, now - self.last_state_change)
-        self.is_playing = True
+        self.is_playing = False
         self.last_state_change = now
 
-        self.tracks_played += 1
-        artist = track.get("channel") or "Unknown Artist"
-        self.artists_played[artist] = self.artists_played.get(artist, 0) + 1
+    def on_play(self, track: dict) -> None:
+        """Called when playback starts or switches to a new track."""
+        with self._lock:
+            now = time.time()
+            self._pause_locked(now)
+            self.is_playing = True
+
+            self.tracks_played += 1
+            artist = track.get("channel") or "Unknown Artist"
+            self.artists_played[artist] = self.artists_played.get(artist, 0) + 1
 
     def on_pause(self) -> None:
         """Called when playback is paused."""
-        now = time.time()
-        if self.is_playing:
-            self.total_play_seconds += max(0.0, now - self.last_state_change)
-        self.is_playing = False
-        self.last_state_change = now
+        with self._lock:
+            self._pause_locked(time.time())
 
     def on_resume(self) -> None:
         """Called when playback is resumed."""
-        self.is_playing = True
-        self.last_state_change = time.time()
+        with self._lock:
+            if not self.is_playing:
+                self.is_playing = True
+                self.last_state_change = time.time()
 
     def on_stop(self) -> None:
         """Called when playback is stopped."""
-        now = time.time()
-        if self.is_playing:
-            self.total_play_seconds += max(0.0, now - self.last_state_change)
-        self.is_playing = False
-        self.last_state_change = now
+        with self._lock:
+            self._pause_locked(time.time())
 
     def get_live_play_seconds(self) -> float:
         """Return total seconds listened so far including active playing track."""
-        total = self.total_play_seconds
-        if self.is_playing:
-            total += max(0.0, time.time() - self.last_state_change)
-        return total
+        with self._lock:
+            total = self.total_play_seconds
+            if self.is_playing:
+                total += max(0.0, time.time() - self.last_state_change)
+            return total
 
     def end_session(self) -> dict:
         """Finalize and persist session stats to disk. Returns summary dict."""
