@@ -16,23 +16,9 @@
   <img src="https://img.shields.io/github/license/px7nn/px7-music?style=for-the-badge&color=22b836&labelColor=000000" height="30px"/>
 </p>
 
-```shell
-px7 ▸ search radiohead
-  ▸ search results · 3 tracks
-  ────────────────────────────────────────
-     1. Creep                        03:58
-        Radiohead
-     2. No Surprises                 03:45
-        Radiohead
-     3. Karma Police                 04:24
-        Radiohead
-
-px7 ▸ play 2
-  ▸ now playing · 03:45
-  ────────────────────────────────────────
-  No Surprises
-  Radiohead
-```
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/43962f4b-58af-4128-8694-0ce6c3274654" width="720" alt="PX7 Music Demo"/>
+</p>
 
 ---
 
