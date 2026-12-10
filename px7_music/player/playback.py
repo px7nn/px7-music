@@ -234,9 +234,10 @@ def _play_current(new_index: int) -> bool:
             break
 
         if not _quiet():
+            hint = yt.get_last_stream_error() or "Use a VPN / different network if YouTube is geo-blocking or rate-limiting."
             print(
                 f"{ANSI.RED}Failed to get stream URL.{ANSI.RESET}\n"
-                f"{ANSI.DIM}Use a VPN / different network if YouTube is geo-blocking or rate-limiting{ANSI.RESET}"
+                f"{ANSI.DIM}{hint}{ANSI.RESET}"
             )
             return False
     else:

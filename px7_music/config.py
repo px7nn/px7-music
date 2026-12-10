@@ -41,13 +41,27 @@ YTDLP_SEARCH_OPTS = {
 # For getting stream URL
 YTDLP_STREAM_OPTS = {
     **YTDLP_BASE_OPTS,
-    "skip_download":   True,
-    "default_search":  "ytsearch1",
+    "format"        : "bestaudio/bestaudio*/best",
+    "skip_download" : True,
+    "default_search": "ytsearch1",
     "extractor_args": {
         "youtube": {
             "player_client": ["android"]
         }
     }
+}
+
+YTDLP_STREAM_VR_OPTS = {
+    **YTDLP_STREAM_OPTS,
+    "extractor_args": {
+        "youtube": {
+            "player_client": ["android_vr"]
+        }
+    }
+}
+
+YTDLP_STREAM_DEFAULT_OPTS = {
+    k: v for k, v in YTDLP_STREAM_OPTS.items() if k != "extractor_args"
 }
 
 YTDLP_PLAYLIST_OPTS = {

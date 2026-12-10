@@ -8,11 +8,35 @@ _ERROR = -1
 
 _lock = threading.Lock()
 _ydls: dict[str, YoutubeDL] = {}
+_last_stream_error: str | None = None
 
 def _get_ydl(key: str, opts: dict):
     if key not in _ydls:
         _ydls[key] = YoutubeDL(opts)
     return _ydls[key]
+
+def _drop_ydl(key: str) -> None:
+    ydl = _ydls.pop(key, None)
+    if ydl is not None:
+        try:
+            ydl.close()
+        except Exception:
+            ...
+
+def get_last_stream_error() -> str | None:
+    return _last_stream_error
+
+def _classify_stream_error(err: Exception) -> str:
+    msg = str(err).lower()
+    if any(k in msg for k in ("not a bot", "sign in to confirm", "page needs to be reloaded", "429", "too many requests")):
+        return "YouTube bot-check or rate-limit hit — try again shortly or use a different network/VPN."
+    if any(k in msg for k in ("requested format", "signature", "nsig", "unable to extract")):
+        return "Stream format/extractor failed — try updating yt-dlp (pip install -U yt-dlp)."
+    if any(k in msg for k in ("unavailable", "private", "not available in your country", "blocked")):
+        return "Video unavailable or geo-blocked in your region."
+    if any(k in msg for k in ("timed out", "connection", "urlopen", "name or service")):
+        return "Network error while resolving stream — check your connection."
+    return "Use a VPN / different network if YouTube is geo-blocking or rate-limiting."
 
 @atexit.register
 def _close_ydls():
@@ -52,13 +76,31 @@ def search(query: str, limit: int) -> list[dict] | None | int:
 
 def get_stream_url(url: str) -> str | None:
     """Return a direct audio stream URL, or None on failure."""
-    try:
-        with _lock:
-            ydl = _get_ydl("stream", config.YTDLP_STREAM_OPTS)
-            info: dict = ydl.extract_info(url, download=False)
-            return info.get("url")
-    except Exception:
-        return None
+    global _last_stream_error
+    _last_stream_error = None
+    clients = (
+        ("stream",         config.YTDLP_STREAM_OPTS),
+        ("stream_vr",      config.YTDLP_STREAM_VR_OPTS),
+        ("stream_default", config.YTDLP_STREAM_DEFAULT_OPTS),
+    )
+    last_err: Exception | None = None
+
+    for key, opts in clients:
+        try:
+            with _lock:
+                ydl = _get_ydl(key, opts)
+                info: dict | None = ydl.extract_info(url, download=False)
+                stream = info.get("url") if info else None
+                if stream:
+                    return stream
+        except Exception as e:
+            last_err = e
+            with _lock:
+                _drop_ydl(key)
+
+    if last_err is not None:
+        _last_stream_error = _classify_stream_error(last_err)
+    return None
     
 
 def _extract_playlist(url: str, key: str, opts: dict) -> list[dict] | None | int:
