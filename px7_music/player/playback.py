@@ -198,7 +198,6 @@ def start_radio(track: dict | None = None, announce: bool = True):
 
 
 def play(idx: int):
-    global QUEUE, QUEUE_LOADING, _radio_gen
     if not LAST_RESULTS:
         print("Empty results.")
         return
@@ -206,21 +205,18 @@ def play(idx: int):
         print("Index out of range.")
         return
     from_search = _RESULTS_FROM_SEARCH
-    with _queue_lock:
-        _radio_gen += 1
-        QUEUE_LOADING = False
-        QUEUE = list(LAST_RESULTS)
-    if _play_current(idx - 1) and from_search and config.AUTO_RADIO:
+    if _play_current(idx - 1, candidate_queue=list(LAST_RESULTS)) and from_search and config.AUTO_RADIO:
         start_radio(QUEUE[CURRENT_INDEX], announce=True)
 
 
-def _play_current(new_index: int) -> bool:
-    global CURRENT_INDEX
+def _play_current(new_index: int, candidate_queue: list[dict] | None = None) -> bool:
+    global QUEUE, CURRENT_INDEX, QUEUE_LOADING, _radio_gen
 
-    indices_to_try = (range(new_index, len(QUEUE)) if _quiet() else [new_index])
+    active_queue = candidate_queue if candidate_queue is not None else QUEUE
+    indices_to_try = (range(new_index, len(active_queue)) if _quiet() else [new_index])
 
     for idx in indices_to_try:
-        track = QUEUE[idx]
+        track = active_queue[idx]
 
         if not _quiet():
             spinner.start("Getting stream url ... ")
@@ -242,6 +238,12 @@ def _play_current(new_index: int) -> bool:
             return False
     else:
         return False
+
+    if candidate_queue is not None:
+        with _queue_lock:
+            _radio_gen += 1
+            QUEUE_LOADING = False
+            QUEUE = candidate_queue
 
     CURRENT_INDEX = idx
     player.stop()
