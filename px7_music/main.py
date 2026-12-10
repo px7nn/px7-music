@@ -12,7 +12,7 @@ from px7_music.core              import seek_handler
 from px7_music.core              import apply_saved, config_handler
 from px7_music.player            import get_player
 from px7_music.session           import session_tracker, show_stats, prompt
-from px7_music.utility           import ANSI, Preloader, clear_screen, set_runtime_banner
+from px7_music.utility           import ANSI, Preloader, clear_screen, set_runtime_banner, set_terminal_title
 from px7_music.utility.docs      import print_installation_guide, get_help_text
 
 sys.tracebacklimit = ERROR_TRACEBACK
@@ -83,6 +83,7 @@ def startup() -> int | None:
 
     Playback.init_player(pname, player)
 
+    set_terminal_title()
     set_runtime_banner(version=__version__, os_name=__os__, player=pname)
     clear_screen()
 
@@ -128,3 +129,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    

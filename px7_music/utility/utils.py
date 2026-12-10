@@ -5,6 +5,7 @@ import shutil
 import threading
 import time
 import unicodedata
+import atexit
 
 import px7_music.config as config
 
@@ -128,7 +129,17 @@ def clear_screen(_=None):
     sys.stdout.write("\033[2J\033[3J\033[H")
     sys.stdout.flush()
     animate_print(f"{_build_banner()}")
+    
+    
+def set_terminal_title():
+    sys.stdout.write("\x1b]0;px7-music\x07")
+    sys.stdout.flush()
 
+@atexit.register
+def reset_terminal_title():
+    sys.stdout.write("\x1b]0;\x07")
+    sys.stdout.flush()
+    
 
 def format_duration(seconds, human: bool = False) -> str:
     if human:

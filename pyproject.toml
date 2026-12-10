@@ -1,48 +1,56 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires      = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "px7-music"
-version = "2.3.0"
-description = "Terminal music player — stream YouTube audio from your CLI"
-readme = { file="README.md", content-type = "text/markdown" }
+name            = "px7-music"
+version         = "2.3.1"
+description     = "Terminal music player — stream YouTube audio from your CLI"
+readme          = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license         = "MIT"
+license-files   = ["LICENSE"]
 
 authors = [
-{ name = "px7nn", email = "px7nnn@gmail.com" }
+    { name = "px7nn", email = "px7nnn@gmail.com" },
 ]
 
-keywords = ["music", "cli", "youtube", "terminal", "streaming"]
+keywords = [
+    "music", "cli", "youtube", "terminal", "streaming", "mpv", "vlc"
+]
 
 classifiers = [
-"Programming Language :: Python :: 3",
-"Programming Language :: Python :: 3.10",
-"Programming Language :: Python :: 3.11",
-"Programming Language :: Python :: 3.12",
-"License :: OSI Approved :: MIT License",
-"Operating System :: OS Independent",
-"Environment :: Console",
-"Topic :: Multimedia :: Sound/Audio",
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
 ]
 
 dependencies = [
-"yt-dlp>=2024.0.0",
-"python-mpv>=1.0.0",
-"python-vlc>=3.0.0"
+    "yt-dlp>=2024.0.0",
+    "python-mpv>=1.0.0",
+    "python-vlc>=3.0.0",
 ]
 
 [project.scripts]
 px7-music = "px7_music.main:main"
 
 [project.urls]
-Homepage = "https://github.com/px7nn/px7-music"
+Homepage   = "https://github.com/px7nn/px7-music"
 Repository = "https://github.com/px7nn/px7-music"
-Issues = "https://github.com/px7nn/px7-music/issues"
+Issues     = "https://github.com/px7nn/px7-music/issues"
 
 [tool.setuptools.packages.find]
-where = ["."]
+where   = ["."]
 include = ["px7_music", "px7_music.*"]
 
 [tool.setuptools]
