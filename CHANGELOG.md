@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.0] - 2026-12-10
+
+### Added
+- Display the current YouTube track thumbnail (`assets.large_image`) in Discord Rich Presence
+
+### Changed
+- Added multi-client fallback (`android` → `android_vr` → default `yt-dlp`) and resilient format selection (`bestaudio/bestaudio*/best`) in `youtube.get_stream_url()`
+- Evict and close failed `YoutubeDL` stream instances via `_drop_ydl()` so a poisoned session does not break subsequent tracks
+- Surface classified stream resolution failure hints (bot-check/rate-limit, `yt-dlp` extractor/format, geo-block, or network) in playback
+
+### Fixed
+- Reset `SessionTracker.is_playing` on `_on_track_end()`, `load()`, and `load_playlist()`, and guarded `SessionTracker` state with a `threading.Lock` so listening time stops accurately at track/queue end
+
+
 ## [2.2.0] - 2026-12-08
 
 ### Added

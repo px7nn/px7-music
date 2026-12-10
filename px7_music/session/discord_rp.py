@@ -20,6 +20,13 @@ def _clamp_rpc_str(text: str | None, fallback: str) -> str:
     return s[:128]
 
 
+def _extract_video_id(video_url: str | None) -> str | None:
+    if not video_url or "v=" not in video_url:
+        return None
+    vid = video_url.split("v=", 1)[1].split("&", 1)[0].strip()
+    return vid or None
+
+
 class DiscordRP:
     def __init__(self):
         self.client_id  = __dsc_cli_id__
@@ -207,6 +214,11 @@ class DiscordPresence:
             "state"      : f"by {channel}"[:128],
             "timestamps" : timestamps,
         }
+        vid = _extract_video_id(track.get("video_url"))
+        if vid:
+            activity["assets"] = {
+                "large_image": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            }
 
         def _send():
             if self._ensure_connected():
