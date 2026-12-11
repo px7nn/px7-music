@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/43962f4b-58af-4128-8694-0ce6c3274654" width="720" alt="PX7 Music Demo"/>
+  <img src="https://github.com/user-attachments/assets/aa83ef15-e585-4600-bf1b-597f86c53bcd" width="720" alt="PX7 Music Demo"/>
 </p>
 
 ---
