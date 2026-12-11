@@ -81,7 +81,7 @@ def get_stream_url(url: str) -> str | None:
     clients = (
         ("stream",         config.YTDLP_STREAM_OPTS),
         ("stream_vr",      config.YTDLP_STREAM_VR_OPTS),
-        ("stream_default", config.YTDLP_STREAM_DEFAULT_OPTS),
+        ("stream_android", config.YTDLP_STREAM_ANDROID_OPTS),
     )
     last_err: Exception | None = None
 

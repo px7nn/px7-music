@@ -44,11 +44,6 @@ YTDLP_STREAM_OPTS = {
     "format"        : "bestaudio/bestaudio*/best",
     "skip_download" : True,
     "default_search": "ytsearch1",
-    "extractor_args": {
-        "youtube": {
-            "player_client": ["android"]
-        }
-    }
 }
 
 YTDLP_STREAM_VR_OPTS = {
@@ -60,8 +55,13 @@ YTDLP_STREAM_VR_OPTS = {
     }
 }
 
-YTDLP_STREAM_DEFAULT_OPTS = {
-    k: v for k, v in YTDLP_STREAM_OPTS.items() if k != "extractor_args"
+YTDLP_STREAM_ANDROID_OPTS = {
+    **YTDLP_STREAM_OPTS,
+    "extractor_args": {
+        "youtube": {
+            "player_client": ["android"]
+        }
+    }
 }
 
 YTDLP_PLAYLIST_OPTS = {

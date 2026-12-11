@@ -45,6 +45,7 @@ _RESULTS_FROM_SEARCH = False
 _track_ended  = threading.Event()
 _queue_lock   = threading.Lock()
 _radio_gen    = 0
+_advancing    = False
 
 
 # ----------------------------------------------------------------------------- #
@@ -63,9 +64,19 @@ def _on_track_end():
 
 
 def poll_jukebox():
-    if _track_ended.is_set():
+    global _advancing
+    if _track_ended.is_set() and not _advancing:
         _track_ended.clear()
-        play_next()
+        _advancing = True
+
+        def _advance():
+            global _advancing
+            try:
+                play_next()
+            finally:
+                _advancing = False
+
+        threading.Thread(target=_advance, daemon=True).start()
 
 
 def kill_player():

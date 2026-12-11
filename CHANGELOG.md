@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.2] - 2026-12-11
+
+### Changed
+- Use the default `yt-dlp` client first in `youtube.get_stream_url()`, with `android_vr` and `android` as fallbacks (avoiding `403` / missing-format errors in MPV)
+- Disabled MPV's built-in `ytdl_hook` (`ytdl=False`) since stream URLs are already resolved
+
+### Fixed
+- Prevent `poll_jukebox()` from blocking the live keyboard prompt by running `play_next()` in a background thread
+- Only trigger MPV's track-end callback on normal `EOF` (`reason == 0`) so stream errors don't silently skip tracks
+
 ## [2.3.1] - 2026-12-10
 
 ### Added

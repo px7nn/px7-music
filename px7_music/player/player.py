@@ -10,6 +10,7 @@ class PlayerMPV(Player):
             "log_handler"       : None, 
             "loglevel"          : "error", 
             "audio_display"     : "no",
+            "ytdl"              : False,
             "demuxer_max_bytes" : "16MiB"
         }
         if "WSL_DISTRO_NAME" in os.environ or "WSL_INTEROP"  in os.environ: 
@@ -21,7 +22,7 @@ class PlayerMPV(Player):
 
         @self.player.event_callback(mpv.MpvEventID.END_FILE)
         def on_end(event):
-            if event.data.reason in (0, 4) and self._end_callback:
+            if event.data.reason == 0 and self._end_callback:
                 self._end_callback()
 
         self._on_end_handler = on_end
